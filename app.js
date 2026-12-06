@@ -867,6 +867,43 @@ async function runImport(){const rows=IMPORT;IMPORT=null;if(!rows)return;toast(t
     const fee=+String(r.fee||'').replace(/[^\d.]/g,'')||0,rec=+String(r.received||'').replace(/[^\d.]/g,'')||0;
     if(isAdmin&&(fee||rec))await put('fees',id,{fee,payments:rec?[{d:TODAY,amt:rec,mode:'Cash',note:'Opening balance (imported)',rno:''}]:[]});n++}
   toast(t('imported')+': '+n);render()}
+/* ---------- hearing updates from the clerk's sheet (matches existing cases, never makes new ones) ---------- */
+const HALIAS={title:['case','case title','title','case name','عنوان','کیس کا عنوان'],caseNo:['case no','case no.','case number','caseno','suit no','کیس نمبر'],court:['court','عدالت'],d:['hearing date','date','heard on','تاریخ پیشی'],order:['order','proceedings','order / proceedings','آرڈر','کارروائی'],next:['next date','next hearing','اگلی تاریخ'],stage:['next for','stage','purpose','مقصد','اگلی پیشی برائے']};
+const hNo=s=>String(s||'').toLowerCase().replace(/[^a-z0-9؀-ۿ]/g,'');
+const hT=s=>String(s||'').toLowerCase().replace(/\b(versus|vs|v\/s|v)\b\.?|بنام/g,' v ').replace(/[^a-z0-9؀-ۿ ]/g,' ').replace(/\s+/g,' ').trim();
+function hMatch(r){const pool=cases;const no=hNo(r.caseNo),ti=hT(r.title),co=String(r.court||'').toLowerCase().trim();
+  const narrow=m=>{if(m.length<2)return m;let k=ti?m.filter(c=>hT(c.title)===ti):[];if(k.length===1)return k;k=co?m.filter(c=>String(c.court||'').toLowerCase().includes(co)):[];if(k.length===1)return k;const a=m.filter(c=>c.status==='Active');return a.length?a:m};
+  let m=[];if(no)m=narrow(pool.filter(c=>hNo(c.caseNo)===no));
+  if(!m.length&&ti)m=narrow(pool.filter(c=>hT(c.title)===ti));
+  if(!m.length&&ti.length>=6)m=narrow(pool.filter(c=>{const x=hT(c.title);return x.length>=6&&(x.includes(ti)||ti.includes(x))}));
+  return m.length===1?m[0].id:''}
+function hPrep(row){const c=byId(row.id);if(!c){row.dup=false;row.bad=false;row.on=false;return row}
+  row.d=xDate(row.r.d)||(c.nextDate&&c.nextDate<=TODAY?c.nextDate:TODAY);row.next=xDate(row.r.next);
+  row.dup=(c.hearings||[]).some(h=>h.d===row.d&&(h.next||'')===(row.next||''));row.bad=!!(row.next&&row.next<row.d);row.on=!row.dup&&!row.bad;return row}
+let HIMPORT=null;
+async function importHearings(file){
+  try{let rows;if(/\.json$/i.test(file.name)){const j=JSON.parse(await file.text());rows=Array.isArray(j)?j:(j.hearings||[])}
+    else{const X=await XL();const wb=X.read(await file.arrayBuffer(),{type:'array',cellDates:false});rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false})}
+    const out=rows.map(r=>{const o={};const keys=Object.keys(r);for(const [f,al] of Object.entries(HALIAS)){const k=keys.find(k=>al.includes(String(k).split('(')[0].trim().toLowerCase())||al.includes(String(k).trim().toLowerCase()));if(k!==undefined)o[f]=String(r[k]).trim()}return o}).filter(o=>o.title||o.caseNo);
+    HIMPORT=out.map(r=>hPrep({r,id:hMatch(r)}));view='settings';render();if(!out.length)toast(t('hImpNone'))}catch(e){toast(t('badFile'))}}
+function hImpPanel(){
+  let h=`<div class="panel" id="hImpPanel"><h3>${esc(t('hImp'))}</h3><p class="meta">${esc(t('hImpHelp'))}</p>`;
+  if(!HIMPORT)return h+`<div class="acts"><button class="pri" type="button" data-a="pickHear">${esc(t('hImpPick'))}</button><button type="button" class="ghost" data-a="hearTemplate">${esc(t('template'))}</button></div></div>`;
+  const act=cases.filter(c=>c.status==='Active').slice().sort((a,b)=>ctitle(a).localeCompare(ctitle(b)));
+  h+=`<div class="note">${esc(t('hImpFound'))}: <b>${HIMPORT.length}</b> · ${esc(t('hImpReady'))}: <b>${HIMPORT.filter(x=>x.on).length}</b></div><div class="hist">`;
+  HIMPORT.forEach((x,i)=>{const r=x.r,c=byId(x.id);
+    const pick=`<select data-hs="${i}" style="width:auto;max-width:100%"><option value="">${esc(t('hImpChoose'))}</option>${act.map(k=>`<option value="${esc(k.id)}" ${k.id===x.id?'selected':''}>${esc(ctitle(k))}${k.caseNo?' · '+esc(k.caseNo):''}</option>`).join('')}</select>`;
+    const flag=!c?`<b class="danger">${esc(t('hImpNo'))}</b>`:x.dup?`<b>${esc(t('hImpDup'))}</b>`:x.bad?`<b class="danger">${esc(t('hImpBadDate'))}</b>`:'';
+    h+=`<div style="display:block"><label class="chk"><input type="checkbox" data-hi="${i}" ${x.on?'checked':''} ${c?'':'disabled'}> <b>${esc(r.title||r.caseNo||'')}</b>${r.caseNo&&r.title?' <span class="meta">· '+esc(r.caseNo)+'</span>':''}</label>
+      <div class="meta">${c?esc(t('hImpTo'))+': '+esc(ctitle(c))+' · ':''}${esc(t('hImpOn'))} ${x.d?fd(x.d):'—'}${r.order?' · '+esc(r.order):''} → ${x.next?'<b>'+fd(x.next)+'</b>':esc(t('hImpNoNext'))}${r.stage?' ('+esc(r.stage)+')':''} ${flag}</div><div>${pick}</div></div>`});
+  return h+`</div><div class="acts"><button class="pri" type="button" data-a="runHear">${esc(t('hImpNow'))} (${HIMPORT.filter(x=>x.on).length})</button><button type="button" class="ghost" data-a="cancelHear">${esc(t('cancel'))}</button></div></div>`}
+async function runHearings(){const rows=(HIMPORT||[]).filter(x=>x.on&&byId(x.id));if(!rows.length){toast(t('hImpNone'));return}HIMPORT=null;toast(t('working'));const befores=[];let n=0;
+  for(const x of rows){const c=byId(x.id);if(!c)continue;const before=clone(c),d=strip(c);
+    d.hearings=[...(d.hearings||[]),{d:x.d,note:'',order:String(x.r.order||''),next:x.next||''}];if(x.next)d.nextDate=x.next;if(x.r.stage)d.stage=String(x.r.stage);
+    if(await put('cases',c.id,d)){befores.push(before);n++}}
+  render();undoable(t('hImpDone')+': '+n,async()=>{for(const b of befores)await put('cases',b.id,strip(b))})}
+async function hearTemplate(){try{const X=await XL();const H=['Case title','Case no','Court','Hearing date','Order','Next date','Next for'];const ws=X.utils.aoa_to_sheet([H,['Ali Raza vs The State','123/2026','Sessions Judge, Bahawalpur','06/12/2026','Witness absent, adjourned','15/12/2026','Evidence']]);ws['!cols']=H.map(()=>({wch:22}));
+  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Hearings');await saveFile('MLA-Diary-hearing-updates-template.xlsx',new Blob([X.write(wb,{bookType:'xlsx',type:'array'})]))}catch(e){toast('Could not load the file maker')}}
 async function excelTemplate(){try{const X=await XL();const H=['Client','Phone','Case','Case no','Opposite party','FIR no','Police station','Sections','Court','Judge','Type','Status','Filing date','Next date','Stage','Agreed fee','Received','Notes'];const ws=X.utils.aoa_to_sheet([H]);ws['!cols']=H.map(()=>({wch:18}));const ex=X.utils.aoa_to_sheet([H,['Ali Raza','0300-1234567','Ali Raza vs The State','123/2026','The State','45/2026','City Bahawalpur','302/34 PPC','Sessions Judge, Bahawalpur','','Criminal','Active','01/10/2026','05/12/2026','Bail arguments',50000,20000,'']]);
   const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Cases');X.utils.book_append_sheet(wb,ex,'Example (not imported)');await saveFile('MLA-Diary-import-template.xlsx',new Blob([X.write(wb,{bookType:'xlsx',type:'array'})]))}catch(e){toast('Could not load the file maker')}}
 
@@ -944,6 +981,7 @@ function vSettings(){
   h+=`<div class="panel"><h3>${esc(t('faceId'))}</h3><p class="meta">${esc(t('bioHelp'))}</p><div id="bioBox" class="acts"></div></div>`;
   h+=gPanel();
   h+=`<div class="panel"><h3>${esc(t('reminders'))}</h3><p class="meta">${esc(t('icsHelp'))}</p><p class="meta">${esc(t('lastIcs'))}: <b>${settings.icsAt?fd(settings.icsAt):esc(t('never'))}</b></p><button class="pri" type="button" data-a="ics">${esc(t('icsBtn'))}</button></div>`;
+  h+=hImpPanel();
   h+=`<div class="panel"><h3>${esc(t('importExcel'))}</h3><p class="meta">${esc(t('importHelp'))}</p>`+(IMPORT?`<div class="note">${esc(t('importFound'))}: <b>${IMPORT.length}</b> — ${IMPORT.slice(0,3).map(r=>esc(r.title||r.client)).join(', ')}${IMPORT.length>3?'…':''}</div><div class="acts"><button class="pri" type="button" data-a="runImport">${esc(t('importNow'))}</button><button type="button" class="ghost" data-a="cancelImport">${esc(t('cancel'))}</button></div>`:`<div class="acts"><button type="button" data-a="pickExcel">${esc(t('importExcel'))}</button><button type="button" class="ghost" data-a="xlTemplate">${esc(t('template'))}</button></div>`)+`</div>`;
   h+=`<div class="panel"><h3>${esc(t('backupEnc'))}</h3><p class="meta">${esc(t('backupHelp'))}</p><p>${esc(t('lastBackup'))}: <b>${settings.lastBackup?fd(settings.lastBackup):esc(t('never'))}</b> · <span class="meta">${esc(t('backupMail'))}: ${esc(settings.backupMail||BKMAIL)}</span></p>
   <div class="acts"><button class="pri" type="button" data-a="encBackup">${esc(t('backupNow'))}</button><button type="button" data-a="restoreStart">${esc(CLOUD?t('importBackup'):t('restore'))}</button><button type="button" data-a="backup">${esc(t('exportExcel'))}</button></div>
@@ -1033,7 +1071,7 @@ function bump(){if(!S.key)return;clearTimeout(idleT);idleT=setTimeout(lock,(sett
 ['pointerdown','keydown','touchstart','scroll'].forEach(ev=>document.addEventListener(ev,bump,{passive:true}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();if(S.key&&!(+settings.hideLock>0)&&Date.now()>EXTUNTIL&&!$$('dialog[open] form').length)lock()}
   else{rollDay();if(S.key&&hiddenAt&&Date.now()-hiddenAt>(+settings.hideLock>0?+settings.hideLock:2)*60000)lock();EXTUNTIL=0;hiddenAt=0}});
-const EXTA=new Set(['scan','upload','pickExcel','bioOn','bioUnlock','gcalConnect','gcalSync','receipt','feeDoc','causePdf','causePrint','causeXls','roundSheet','encBackup','backup','ics','icsShare','icsGoogle','feeRem','readyShare','readyDl','viewDoc','recPrint','erCopy','mic']);
+const EXTA=new Set(['scan','upload','pickExcel','pickHear','hearTemplate','bioOn','bioUnlock','gcalConnect','gcalSync','receipt','feeDoc','causePdf','causePrint','causeXls','roundSheet','encBackup','backup','ics','icsShare','icsGoogle','feeRem','readyShare','readyDl','viewDoc','recPrint','erCopy','mic']);
 document.addEventListener('click',e=>{const el=e.target.closest('a[href]:not([href="#"]),input[type=file],[data-a]');if(!el)return;if(el.matches('a[href]:not([href="#"]),input[type=file]')||EXTA.has(el.dataset.a))ext()},true);
 function rollDay(){const n=iso(new Date());if(n===TODAY)return;const old=TODAY;TODAY=n;if(ui.cause===addDays(old,1))ui.cause=addDays(n,1);if(calDay===old)calDay=n;if(calM===old.slice(0,7))calM=n.slice(0,7);if(S.key)render()}
 setInterval(rollDay,60000);
@@ -1129,6 +1167,8 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='autoLock'){settings.autoLock=+e.target.value;persist();bump()}if(e.target.id==='hideLock'){settings.hideLock=+e.target.value;persist()}});
 $('#xlIn').addEventListener('change',e=>{const f=e.target.files[0];if(f)importExcel(f)});
+$('#hrIn').addEventListener('change',e=>{const f=e.target.files[0];if(f)importHearings(f)});
+document.addEventListener('change',e=>{const el=e.target;if(!HIMPORT)return;if(el.dataset.hi!=null){const x=HIMPORT[+el.dataset.hi];if(x)x.on=el.checked;const b=document.querySelector('[data-a="runHear"]');if(b)b.textContent=t('hImpNow')+' ('+HIMPORT.filter(x=>x.on).length+')'}else if(el.dataset.hs!=null){const x=HIMPORT[+el.dataset.hs];if(x){x.id=el.value;hPrep(x);const y=window.scrollY;render();window.scrollTo(0,y)}}});
 let RSTEST=false,RECUSED=false;
 $('#restoreForm').addEventListener('submit',async e=>{e.preventDefault();const f=E(e.target),file=$('#restoreFile').files[0],err=$('#rsErr'),test=RSTEST;RSTEST=false;err.textContent='';$('#rsOk').textContent='';
   if(!file){err.textContent=t('badFile');return}
@@ -1164,6 +1204,10 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]'
   if(a==='icsShare'&&ICS){const f=new File([ICS.blob],ICS.name,{type:'text/calendar'});try{await navigator.share({files:[f]})}catch(x){download(f)}}
   if(a==='icsGoogle'){window.open('https://calendar.google.com/calendar/u/0/r/settings/export','_blank')}
   if(a==='pickExcel'){$('#xlIn').value='';$('#xlIn').click()}
+  if(a==='pickHear'){$('#hrIn').value='';$('#hrIn').click()}
+  if(a==='hearTemplate')hearTemplate();
+  if(a==='runHear')runHearings();
+  if(a==='cancelHear'){HIMPORT=null;render()}
   if(a==='xlTemplate')excelTemplate();
   if(a==='runImport')runImport();
   if(a==='cancelImport'){IMPORT=null;render()}
