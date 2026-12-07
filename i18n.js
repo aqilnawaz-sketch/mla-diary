@@ -1,6 +1,6 @@
 window.I18N={
 en:{
-qImport:"Import clerk sheet",qWa:"WhatsApp tomorrow's dates to clients",
+qImport:"Paste munshi dates from Claude",hPasteL:"Paste the text Claude gave you",hPasteP:"Paste here…",hPasteGo:"Read",hOrFile:"Or choose an Excel/CSV file:",qWa:"WhatsApp tomorrow's dates to clients",
 hImp:"Hearing updates from clerk's sheet",hImpHelp:"Updates cases already in the diary: adds the hearing, order and next date. Matches by case no., then title. Nothing is saved until you check the list and tap Update.",hImpPick:"Choose updates file",hImpNone:"No case rows found.",hImpFound:"Rows found",hImpReady:"Ready",hImpChoose:"— pick the case —",hImpNo:"Case not found — pick it below",hImpDup:"Already entered",hImpBadDate:"Next date is before hearing date — check",hImpTo:"Case",hImpOn:"Heard",hImpNoNext:"no next date",hImpNow:"Update diary",hImpDone:"Hearings updated",
 diaryUser:"Diary",updReady:"A new version of MLA Diary is ready.",updNow:"Update app",appVersion:"App version",updHelp:"Gets the latest version now. Your data is not affected.",
 cantRead:"Client cannot read English — Urdu declaration and thumb impression on fee agreement",feeSaved:"Fee saved",rcptAsk:"Give the client a receipt now?",later:"Later",
@@ -61,7 +61,7 @@ waRem:"Hearing reminder",waRec:"Send receipt note",prev:"Previous month",next:"N
 nothingDay:"No hearings on this day.",untitledClient:"Unnamed client",lockFee:"Agreed fee",
 },
 ur:{
-qImport:"کلرک کی فائل امپورٹ",qWa:"کل کی تاریخیں موکلین کو واٹس ایپ",
+qImport:"منشی کی تاریخیں (Claude سے پیسٹ)",hPasteL:"Claude کا دیا ہوا ٹیکسٹ یہاں پیسٹ کریں",hPasteP:"یہاں پیسٹ کریں…",hPasteGo:"پڑھیں",hOrFile:"یا Excel/CSV فائل منتخب کریں:",qWa:"کل کی تاریخیں موکلین کو واٹس ایپ",
 hImp:"کلرک کے صفحے سے پیشیوں کی اپڈیٹ",hImpHelp:"ڈائری میں پہلے سے موجود مقدمات اپڈیٹ کرتا ہے: پیشی، آرڈر اور اگلی تاریخ درج کرتا ہے۔ پہلے کیس نمبر، پھر عنوان سے ملاتا ہے۔ فہرست دیکھ کر \"ڈائری اپڈیٹ کریں\" دبانے سے پہلے کچھ محفوظ نہیں ہوتا۔",hImpPick:"اپڈیٹ فائل منتخب کریں",hImpNone:"کوئی مقدمہ نہیں ملا۔",hImpFound:"سطریں",hImpReady:"تیار",hImpChoose:"— مقدمہ منتخب کریں —",hImpNo:"مقدمہ نہیں ملا — نیچے سے منتخب کریں",hImpDup:"پہلے سے درج ہے",hImpBadDate:"اگلی تاریخ پیشی سے پہلے کی ہے — چیک کریں",hImpTo:"مقدمہ",hImpOn:"پیشی",hImpNoNext:"اگلی تاریخ نہیں",hImpNow:"ڈائری اپڈیٹ کریں",hImpDone:"پیشیاں اپڈیٹ ہو گئیں",
 diaryUser:"ڈائری",updReady:"MLA ڈائری کا نیا ورژن تیار ہے۔",updNow:"ایپ اپڈیٹ کریں",appVersion:"ایپ ورژن",updHelp:"ابھی تازہ ترین ورژن لے آئے گا۔ آپ کا ڈیٹا محفوظ رہے گا۔",
 cantRead:"موکل انگریزی نہیں پڑھ سکتا — فیس معاہدے پر اردو اقرار نامہ اور انگوٹھے کا نشان",feeSaved:"فیس محفوظ ہو گئی",rcptAsk:"موکل کو ابھی رسید دیں؟",later:"بعد میں",

@@ -360,7 +360,7 @@ function vHome(){
   if(ui.gq.trim())return h+searchAll(ui.gq);
   const card=(n,l,v,al)=>`<button type="button" class="chip ${al?'alert':''}" data-a="tab" data-v="${v}" data-nav="1"><b>${esc(n)}</b><small>${esc(l)}</small></button>`;
   h+=`<div class="chips">${card(tl.length,t('todayH'),'diary')}${card(tml.length,t('tomorrowH'),'diary')}${card(pend.length,t('filingsWeek'),'diary',odl.length)}${isAdmin?card(fdue.length,t('feesDueWeek'),'fee',fdue.some(o=>o.ni.d<TODAY)):''}</div>`;
-  h+=`<div class="acts" style="margin:4px 0 14px"><button class="pri" type="button" data-a="pickHear">📄 ${esc(t('qImport'))}</button><button type="button" data-a="waTom">💬 ${esc(t('qWa'))} (${tml.length})</button></div>`;
+  h+=`<div class="acts" style="margin:4px 0 14px"><button class="pri" type="button" data-a="hearHome">📋 ${esc(t('qImport'))}</button><button type="button" data-a="waTom">💬 ${esc(t('qWa'))} (${tml.length})</button></div>`;
   h+=`<div class="acts" style="margin:-6px 0 18px"><button type="button" data-a="newEnq">${esc(t('newEnq'))}</button><button type="button" data-a="newClient">${esc(t('newClient'))}</button><button type="button" data-a="newCase">${esc(t('newCase'))}</button><button type="button" class="ghost" data-a="causePdf">${esc(t('causeList'))}</button><button type="button" class="ghost" data-a="roundSheet">${esc(t('roundSheet'))}</button></div>`;
   if(noRes.length||odl.length||naOver.length||limChk.length)h+=`<div class="panel" style="border-color:var(--tape)"><h3 class="danger">${esc(t('needAttention'))}</h3><div class="hist">${limChk.map(c=>`<div class="x"><b>${esc(t('limCheck'))}</b> · <a href="#" data-a="open" data-id="${esc(c.id)}">${esc(ctitle(c))}</a> <span class="meta">${esc(c.closeReason||t('st_Decided'))} · ${fd(c.closeDate)}</span><span class="sp"></span><button class="sm" type="button" data-a="limEdit" data-id="${esc(c.id)}">${esc(t('limSet'))}</button></div>`).join('')}${naOver.map(o=>`<div class="x"><b>${esc(t('nextAction'))}</b> · ${esc(o.na.text)} · ${fd(o.na.d)} · <a href="#" data-a="open" data-id="${esc(o.c.id)}">${esc(ctitle(o.c))}</a><span class="sp"></span><button class="sm" type="button" data-a="naDone" data-id="${esc(o.c.id)}">${esc(t('done'))}</button></div>`).join('')}${odl.map(o=>`<div class="x"><b>${esc(t('overdueDl'))}</b> ${esc(o.x.label||'')} · ${fd(o.x.d)} · <a href="#" data-a="open" data-id="${esc(o.c.id)}">${esc(ctitle(o.c))}</a><span class="sp"></span><button class="sm" type="button" data-a="dlDone" data-id="${esc(o.c.id)}" data-i="${o.i}">${esc(t('done'))}</button></div>`).join('')}${noRes.sort((a,b)=>a.nextDate<b.nextDate?-1:1).map(c=>`<div><b>${esc(t('noResult'))}</b> · ${fd(c.nextDate)} · <a href="#" data-a="open" data-id="${esc(c.id)}">${esc(ctitle(c))}</a> <span class="meta">${esc(cname(c))}</span><span class="sp"></span><button class="sm pri" type="button" data-a="hear" data-id="${esc(c.id)}">${esc(t('update'))}</button></div>`).join('')}</div></div>`;
   const apT=apptsOn(TODAY),fus=clients.map(c=>({c,f:fuOpen(c)})).filter(o=>o.f&&o.f.fu<=TODAY);
@@ -883,14 +883,20 @@ function hPrep(row){const c=byId(row.id);if(!c){row.dup=false;row.bad=false;row.
   row.d=xDate(row.r.d)||(c.nextDate&&c.nextDate<=TODAY?c.nextDate:TODAY);row.next=xDate(row.r.next);
   row.dup=(c.hearings||[]).some(h=>h.d===row.d&&(h.next||'')===(row.next||''));row.bad=!!(row.next&&row.next<row.d);row.on=!row.dup&&!row.bad;return row}
 let HIMPORT=null;
+function hRows(rows){const out=rows.map(r=>{const o={};const keys=Object.keys(r);for(const [f,al] of Object.entries(HALIAS)){const k=keys.find(k=>al.includes(String(k).split('(')[0].trim().toLowerCase())||al.includes(String(k).trim().toLowerCase())||String(k)===f);if(k!==undefined)o[f]=String(r[k]).trim()}return o}).filter(o=>o.title||o.caseNo);
+  HIMPORT=out.map(r=>hPrep({r,id:hMatch(r)}));view='settings';render();const p=document.getElementById('hImpPanel');if(p)p.scrollIntoView({block:'start'});if(!out.length)toast(t('hImpNone'))}
 async function importHearings(file){
   try{let rows;if(/\.json$/i.test(file.name)){const j=JSON.parse(await file.text());rows=Array.isArray(j)?j:(j.hearings||[])}
     else{const X=await XL();const wb=X.read(await file.arrayBuffer(),{type:'array',cellDates:false});rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false})}
-    const out=rows.map(r=>{const o={};const keys=Object.keys(r);for(const [f,al] of Object.entries(HALIAS)){const k=keys.find(k=>al.includes(String(k).split('(')[0].trim().toLowerCase())||al.includes(String(k).trim().toLowerCase()));if(k!==undefined)o[f]=String(r[k]).trim()}return o}).filter(o=>o.title||o.caseNo);
-    HIMPORT=out.map(r=>hPrep({r,id:hMatch(r)}));view='settings';render();if(!out.length)toast(t('hImpNone'))}catch(e){toast(t('badFile'))}}
+    hRows(rows)}catch(e){toast(t('badFile'))}}
+function readPaste(){const el=document.getElementById('hrTxt');let tx=(el&&el.value||'').trim();if(!tx){toast(t('hImpNone'));return}
+  tx=tx.replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/,'').trim();
+  try{let rows;if(/^[\[{]/.test(tx)){const j=JSON.parse(tx);rows=Array.isArray(j)?j:(j.hearings||[])}
+    else{const L=tx.split(/\r?\n/).filter(l=>l.trim());const sep=L[0].includes('\t')?'\t':'|';const cells=l=>l.split(sep).map(x=>x.trim()).filter((x,i,a)=>!(sep==='|'&&(i===0||i===a.length-1)&&x===''));const H=cells(L[0]);rows=L.slice(1).filter(l=>!/^[\s|:-]+$/.test(l)).map(l=>{const c=cells(l),o={};H.forEach((h,i)=>o[h]=c[i]||'');return o})}
+    hRows(rows)}catch(e){toast(t('badFile'))}}
 function hImpPanel(){
   let h=`<div class="panel" id="hImpPanel"><h3>${esc(t('hImp'))}</h3><p class="meta">${esc(t('hImpHelp'))}</p>`;
-  if(!HIMPORT)return h+`<div class="acts"><button class="pri" type="button" data-a="pickHear">${esc(t('hImpPick'))}</button><button type="button" class="ghost" data-a="hearTemplate">${esc(t('template'))}</button></div></div>`;
+  if(!HIMPORT)return h+`<label class="meta" for="hrTxt"><b>${esc(t('hPasteL'))}</b></label><textarea id="hrTxt" rows="5" dir="ltr" placeholder="${esc(t('hPasteP'))}" style="width:100%;font-family:monospace;font-size:12px"></textarea><div class="acts"><button class="pri" type="button" data-a="readPaste">${esc(t('hPasteGo'))}</button></div><p class="meta">${esc(t('hOrFile'))}</p><div class="acts"><button type="button" data-a="pickHear">${esc(t('hImpPick'))}</button><button type="button" class="ghost" data-a="hearTemplate">${esc(t('template'))}</button></div></div>`;
   const act=cases.filter(c=>c.status==='Active').slice().sort((a,b)=>ctitle(a).localeCompare(ctitle(b)));
   h+=`<div class="note">${esc(t('hImpFound'))}: <b>${HIMPORT.length}</b> · ${esc(t('hImpReady'))}: <b>${HIMPORT.filter(x=>x.on).length}</b></div><div class="hist">`;
   HIMPORT.forEach((x,i)=>{const r=x.r,c=byId(x.id);
@@ -1206,6 +1212,8 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]'
   if(a==='icsShare'&&ICS){const f=new File([ICS.blob],ICS.name,{type:'text/calendar'});try{await navigator.share({files:[f]})}catch(x){download(f)}}
   if(a==='icsGoogle'){window.open('https://calendar.google.com/calendar/u/0/r/settings/export','_blank')}
   if(a==='pickExcel'){$('#xlIn').value='';$('#xlIn').click()}
+  if(a==='readPaste')readPaste();
+  if(a==='hearHome'){HIMPORT=null;view='settings';render();const p=document.getElementById('hImpPanel');if(p){p.scrollIntoView({block:'start'});const x=document.getElementById('hrTxt');if(x)x.focus()}}
   if(a==='pickHear'){$('#hrIn').value='';$('#hrIn').click()}
   if(a==='hearTemplate')hearTemplate();
   if(a==='runHear')runHearings();
