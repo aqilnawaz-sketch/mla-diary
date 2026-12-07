@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-let TODAY=iso(new Date());const APPV='v29';const num=v=>{const s=String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^\d.]/g,'');return +s||0};const IT=600000;
+let TODAY=iso(new Date());const APPV='v30';const num=v=>{const s=String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^\d.]/g,'');return +s||0};const IT=600000;
 const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const fd=s=>{if(!s)return '—';const d=new Date(s+'T00:00');return isNaN(d)?String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])):d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()};
@@ -153,7 +153,8 @@ const newId=()=>Date.now().toString(36)+crypto.getRandomValues(new Uint32Array(1
 /* ---------- WhatsApp ---------- */
 function waNum(p){p=String(p||'').replace(/\D/g,'');if(!p)return '';if(p.startsWith('0'))p='92'+p.slice(1);else if(p.length===10&&p.startsWith('3'))p='92'+p;return p}
 function waLink(phone,msg){const n=waNum(phone);return n?'https://wa.me/'+n+'?text='+encodeURIComponent(msg):''}
-const waHear=c=>waLink(cphone(c),`Assalam-o-Alaikum ${cname(c)||''}, your case "${ctitle(c)}" is fixed for hearing on ${fd(c.nextDate)}${c.court?' before '+c.court:''}${c.stage?' ('+c.stage+')':''}. Please contact us if needed. — ${FIRM.name}, 0333-3621111`);
+const dmy=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+const waHear=c=>waLink(cphone(c),`السلام علیکم ${cname(c)||''}،\nآپ کا مقدمہ "${ctitle(c)}" مورخہ ${dmy(c.nextDate)} کو${c.court?' '+c.court+' کی عدالت میں':''} پیشی کے لیے مقرر ہے${c.stage?' ('+c.stage+')':''}۔ کسی بھی معلومات کے لیے رابطہ کریں: 0333-3621111\nمیاں لاء ایسوسی ایٹس\n\nAssalam-o-Alaikum ${cname(c)||''}, your case "${ctitle(c)}" is fixed for hearing on ${fd(c.nextDate)}${c.court?' before '+c.court:''}${c.stage?' ('+c.stage+')':''}. Please contact us if needed. — ${FIRM.name}, 0333-3621111`);
 
 /* ---------- libraries & files ---------- */
 const loaded={};
@@ -319,7 +320,7 @@ const upcomingDl=()=>cases.filter(c=>c.status==='Active').flatMap(c=>(c.deadline
 /* ---------- views ---------- */
 function searchAll(q){q=q.toLowerCase().trim();if(!q)return '';const has=s=>String(s||'').toLowerCase().includes(q);
   const cl=clients.filter(c=>[c.name,c.phone,c.cnic,c.email].some(has)).slice(0,15);
-  const cs=cases.filter(c=>[ctitle(c),cname(c),cphone(c),c.caseNo,c.fir,c.opp,c.court,c.judge,c.ps,c.sections].some(has)).slice(0,20);
+  const cs=cases.filter(c=>[ctitle(c),cname(c),cphone(c),c.caseNo,c.fir,c.opp,c.court,c.judge,c.oppCounsel,c.ps,c.sections].some(has)).slice(0,20);
   if(!cl.length&&!cs.length)return `<div class="empty">${esc(t('noResults'))}</div>`;
   return `<div class="hist">${cl.map(c=>`<div><a href="#" data-a="openClient" data-id="${esc(c.id)}"><b>${esc(c.name||t('untitledClient'))}</b></a> <span class="meta">${esc(t('client'))}${c.phone?' · '+esc(c.phone):''} · ${cases.filter(x=>x.clientId===c.id).length} ${esc(t('cases_n'))}</span></div>`).join('')}${cs.map(c=>`<div><a href="#" data-a="open" data-id="${esc(c.id)}"><b>${esc(ctitle(c))}</b></a> <span class="meta">${esc(cname(c))}${c.caseNo?' · '+esc(c.caseNo):''}${c.court?' · '+esc(c.court):''} · ${esc(t('nextDate'))} ${fd(c.nextDate)}</span></div>`).join('')}</div>`}
 function prepPanel(tml){const tom=addDays(TODAY,1),ap=apptsOn(tom);
@@ -411,7 +412,7 @@ function vCal(){
 }
 function vCases(){
   const q=ui.q.toLowerCase(),f=ui.f;
-  const list=cases.filter(c=>(f==='All'||c.status===f||(f==='Fee due'&&bal(c.id)>0))&&(!q||[ctitle(c),cname(c),cphone(c),c.opp,c.court,c.judge,c.caseNo,c.fir,c.ps,c.sections,c.type].join(' ').toLowerCase().includes(q))).sort((a,b)=>(a.nextDate||'9')<(b.nextDate||'9')?-1:1);
+  const list=cases.filter(c=>(f==='All'||c.status===f||(f==='Fee due'&&bal(c.id)>0))&&(!q||[ctitle(c),cname(c),cphone(c),c.opp,c.court,c.judge,c.oppCounsel,c.caseNo,c.fir,c.ps,c.sections,c.type].join(' ').toLowerCase().includes(q))).sort((a,b)=>(a.nextDate||'9')<(b.nextDate||'9')?-1:1);
   const opts=[...ST,...(isAdmin?['Fee due']:[]),'All'];
   let h=`<div class="bar"><input id="q" type="search" placeholder="${esc(t('search'))}" value="${esc(ui.q)}"><select id="f">${opts.map(o=>`<option value="${o}" ${o===f?'selected':''}>${esc(o==='All'?t('all'):o==='Fee due'?t('feeDue'):stL(o))}</option>`).join('')}</select><button type="button" class="sm" data-a="backup">${esc(t('backup'))}</button></div>`;
   if(!list.length)return h+`<div class="empty">${esc(t('noMatch'))}</div>`;
@@ -486,6 +487,7 @@ function render_(){
   const seg=SUB[g]?`<div class="seg">${SUB[g].map(([v,k])=>`<button type="button" data-a="tab" data-v="${v}" class="${v===view?'on':''}">${esc(t(k))}</button>`).join('')}</div>`:'';
   $('#view').innerHTML=seg+(view!=='settings'?gBanner()+backupNote():'')+(V[view]||vHome)();if(view==='settings')storeInfo();
   {const use={};cases.forEach(c=>{if(c.court)use[c.court]=(use[c.court]||0)+1});$('#courts').innerHTML=[...new Set([...courtsDir().map(x=>x.name),...Object.keys(use).sort((x,y)=>use[y]-use[x])])].filter(Boolean).map(c=>{const z=courtsDir().find(x=>x.name===c);return `<option value="${esc(c)}">${z&&z.judge?esc(z.judge):''}</option>`}).join('')}
+  {const u=k=>[...new Set(cases.map(c=>(c[k]||'').trim()).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');$('#jgList').innerHTML=u('judge');$('#ocList').innerHTML=u('oppCounsel')}
   $('#clientList').innerHTML=clients.map(c=>`<option value="${esc(c.name)}">${esc(c.phone||'')}</option>`).join('');
   if(curId&&$('#detDlg').open)detail(curId);
   if(curClient&&$('#clientDlg').open)clientCases(curClient);
@@ -508,11 +510,11 @@ function detail_(id){
   const kv=(k,v)=>v?`<span>${esc(t(k))} <b>${esc(v)}</b></span>`:'';
   const w=waHear(c);
   let h=`<div class="sum">${kv('client',cname(c))}${kv('phone',cphone(c))}${kv('opp',c.opp)}${kv('status',stL(c.status))}${kv('type',c.type)}</div>
-  <div class="sum">${kv('court',c.court)}${kv('judge',c.judge)}${kv('caseNo',c.caseNo)}${kv('fir',c.fir)}${kv('ps',c.ps)}${kv('sections',c.sections)}</div>
+  <div class="sum">${kv('court',c.court)}${kv('judge',c.judge)}${kv('oppCounsel',c.oppCounsel)}${kv('caseNo',c.caseNo)}${kv('fir',c.fir)}${kv('ps',c.ps)}${kv('sections',c.sections)}</div>
   <div class="sum">${kv('filed',c.filed?fd(c.filed):'')}<span>${esc(t('nextDate'))} <b>${fd(c.nextDate)}</b></span>${kv('stage',c.stage)}</div>
   ${c.notes?`<div class="meta">${esc(c.notes)}</div>`:''}
   ${(()=>{const na=naOpen(c);return `<div class="panel na" style="margin:0 0 4px"><b>${esc(t('nextAction'))}:</b> ${na?`${esc(na.text)} <span class="meta">· ${esc(na.who==='Munshi'?t('munshi'):t('advocate'))}${na.d?' · '+fd(na.d)+' ('+dl(na.d)+')':''}</span> <button class="sm" type="button" data-a="naDone" data-id="${esc(id)}">${esc(t('done'))}</button>`:`<span class="meta">${esc(t('naNone'))}</span>`} <button class="sm ghost" type="button" data-a="naEdit" data-id="${esc(id)}">${esc(na?t('edit'):t('naAdd'))}</button></div>`})()}
-  ${(c.parties||[]).length||c.oppCounsel||c.assocCounsel?`<div class="sum">${(c.parties||[]).map(p=>`<span>${esc(p.role)} <b>${esc(p.name)}</b></span>`).join('')}${kv('oppCounsel',c.oppCounsel)}${kv('assocCounsel',c.assocCounsel)}</div>`:''}
+  ${(c.parties||[]).length||c.assocCounsel?`<div class="sum">${(c.parties||[]).map(p=>`<span>${esc(p.role)} <b>${esc(p.name)}</b></span>`).join('')}${kv('assocCounsel',c.assocCounsel)}</div>`:''}
   ${(()=>{const par=c.linkTo&&([...cases,...arc.cases].find(x=>x.id===c.linkTo)),kids=[...cases,...arc.cases].filter(x=>x.linkTo===id);return par||kids.length?`<div class="sum">${par?`<span>${esc(c.linkType||t('linked'))} ${esc(t('of'))} <a href="#" data-a="open" data-id="${esc(par.id)}"><b>${esc(ctitle(par))}</b></a></span>`:''}${kids.map(x=>`<span>${esc(x.linkType||t('linked'))}: <a href="#" data-a="open" data-id="${esc(x.id)}"><b>${esc(ctitle(x))}</b></a></span>`).join('')}</div>`:''})()}
   ${c.closeReason?`<div class="note">${esc(t('closedAs'))}: <b>${esc(c.closeReason)}</b>${c.closeDate?' · '+fd(c.closeDate):''}</div>`:''}
   <div class="acts"><button class="sm pri" type="button" data-a="hear" data-id="${esc(id)}">${esc(t('update'))}</button><button class="sm" type="button" data-a="editCase" data-id="${esc(id)}">${esc(t('edit'))}</button><button class="sm" type="button" data-a="scan">${esc(t('scan'))}</button><button class="sm" type="button" data-a="upload">${esc(t('upload'))}</button>${w?`<a class="btn sm ghost" href="${esc(w)}" target="_blank" rel="noopener">${esc(t('waRem'))}</a>`:''}${c.clientId?`<button class="sm ghost" type="button" data-a="openClient" data-id="${esc(c.clientId)}">${esc(t('client'))}</button>`:''}</div>`;
@@ -559,7 +561,7 @@ function openCase(c){editStart('cases',c);
   const na=c&&c.nextAct;f.naText.value=na&&!na.done?na.text||'':'';f.naWho.value=na&&na.who||'Advocate';f.naD.value=na&&!na.done?na.d||'':'';
   f.oppCounsel.value=c&&c.oppCounsel||'';f.assocCounsel.value=c&&c.assocCounsel||'';f.closeDate.value=c&&c.closeDate||'';f.limitD.value='';
   $('#ptRows').innerHTML=(c&&c.parties||[]).map(ptRow).join('');
-  $('#cfMore').open=!!(c&&(naOpen(c)||(c.parties||[]).length||c.oppCounsel||c.linkTo||c.closeReason))||CFMORE;CFMORE=false;
+  $('#cfMore').open=!!(c&&(naOpen(c)||(c.parties||[]).length||c.linkTo||c.closeReason))||CFMORE;CFMORE=false;
   fillPicks($('#caseDlg'));addMics();
   $('#caseDlg').showModal();
 }

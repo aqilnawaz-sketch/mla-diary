@@ -181,7 +181,8 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <label><span data-t="ps"></span><input name="ps"></label>
       <label><span data-t="sections"></span><input name="sections"></label>
       <label style="grid-column:1/-1"><span data-t="court"></span><input name="court" list="courts"><small class="meta" data-t="courtType"></small><div class="pick" data-pick="ctype"></div><small class="meta" data-t="city"></small><div class="pick" data-pick="city"></div></label>
-      <label><span data-t="judge"></span><input name="judge"></label>
+      <label><span data-t="judge"></span><input name="judge" list="jgList"></label>
+      <label><span data-t="oppCounsel"></span><input name="oppCounsel" list="ocList"></label>
       <label><span data-t="type"></span><select name="type"></select></label>
       <label><span data-t="status"></span><select name="status"></select></label>
       <label><span data-t="filed"></span><input type="date" name="filed"></label>
@@ -196,7 +197,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
         <label><span data-t="naWho"></span><select name="naWho"><option value="Advocate" data-t="advocate"></option><option value="Munshi" data-t="munshi"></option></select></label>
         <label><span data-t="naDue"></span><input type="date" name="naD"></label></div>
       <h4 data-t="parties"></h4><div id="ptRows" class="hist"></div><button type="button" class="sm ghost" data-a="addPt" data-t="addParty"></button>
-      <div class="g2"><label><span data-t="oppCounsel"></span><input name="oppCounsel"></label><label><span data-t="assocCounsel"></span><input name="assocCounsel"></label></div>
+      <div class="g2"><label><span data-t="assocCounsel"></span><input name="assocCounsel"></label></div>
       <h4 data-t="linked"></h4><div class="g2"><label><span data-t="linkType"></span><select name="linkType"></select></label><label><span data-t="linkTo"></span><select name="linkTo"></select></label></div>
       <h4 data-t="closure"></h4><div class="g2"><label><span data-t="closeReason"></span><select name="closeReason"></select></label><label><span data-t="closeDate"></span><input type="date" name="closeDate"></label>
         <label style="grid-column:1/-1"><span data-t="limitD"></span><input type="date" name="limitD"><small class="meta" data-t="limitHelp"></small></label></div>
@@ -340,14 +341,14 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
 <input type="file" id="xlIn" accept=".xlsx,.xls,.csv" hidden>
 <input type="file" id="hrIn" accept=".xlsx,.xls,.csv,.json" hidden>
-<datalist id="courts"></datalist><datalist id="clientList"></datalist>
+<datalist id="jgList"></datalist><datalist id="ocList"></datalist><datalist id="courts"></datalist><datalist id="clientList"></datalist>
 <div class="toast" id="toast" role="status"></div>
 <div id="undoBar" class="undobar" hidden><span></span><button type="button" class="sm pri" data-a="undo" data-t="undo"></button></div>
 <button type="button" id="fab" data-a="fab" aria-label="Add">+</button>
 <dialog id="fabDlg"><div class="dh"><h3 data-t="newWhat"></h3><button type="button" class="sm ghost" data-a="close" data-t="close"></button></div>
   <div class="db"><div class="acts fabacts"><button type="button" class="pri" data-a="newClient" data-t="newClient"></button><button type="button" class="pri" data-a="newCase" data-t="newCase"></button><button type="button" class="pri" data-a="appt" data-t="apptAdd"></button><button type="button" class="pri" data-a="otEdit" data-t="otAdd"></button><button type="button" data-a="goSearch" data-t="findCase"></button></div></div></dialog>
 <script src="config.js?v=25"></script>
-<script src="i18n.js?v=29"></script>
-<script src="app.js?v=29"></script>
+<script src="i18n.js?v=30"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>
