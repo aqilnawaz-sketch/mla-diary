@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-let TODAY=iso(new Date());const APPV='v28';const num=v=>{const s=String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^\d.]/g,'');return +s||0};const IT=600000;
+let TODAY=iso(new Date());const APPV='v29';const num=v=>{const s=String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^\d.]/g,'');return +s||0};const IT=600000;
 const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const fd=s=>{if(!s)return '—';const d=new Date(s+'T00:00');return isNaN(d)?String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])):d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()};
@@ -360,7 +360,7 @@ function vHome(){
   if(ui.gq.trim())return h+searchAll(ui.gq);
   const card=(n,l,v,al)=>`<button type="button" class="chip ${al?'alert':''}" data-a="tab" data-v="${v}" data-nav="1"><b>${esc(n)}</b><small>${esc(l)}</small></button>`;
   h+=`<div class="chips">${card(tl.length,t('todayH'),'diary')}${card(tml.length,t('tomorrowH'),'diary')}${card(pend.length,t('filingsWeek'),'diary',odl.length)}${isAdmin?card(fdue.length,t('feesDueWeek'),'fee',fdue.some(o=>o.ni.d<TODAY)):''}</div>`;
-  h+=`<div class="acts" style="margin:4px 0 14px"><button class="pri" type="button" data-a="hearHome">📋 ${esc(t('qImport'))}</button><button type="button" data-a="waTom">💬 ${esc(t('qWa'))} (${tml.length})</button></div>`;
+  h+=`<div class="acts" style="margin:4px 0 14px"><button class="pri" type="button" data-a="tab" data-v="results">✍️ ${esc(t('resBtn'))} (${resList().length})</button><button class="pri" type="button" data-a="hearHome">📋 ${esc(t('qImport'))}</button><button type="button" data-a="waTom">💬 ${esc(t('qWa'))} (${tml.length})</button></div>`;
   h+=`<div class="acts" style="margin:-6px 0 18px"><button type="button" data-a="newEnq">${esc(t('newEnq'))}</button><button type="button" data-a="newClient">${esc(t('newClient'))}</button><button type="button" data-a="newCase">${esc(t('newCase'))}</button><button type="button" class="ghost" data-a="causePdf">${esc(t('causeList'))}</button><button type="button" class="ghost" data-a="roundSheet">${esc(t('roundSheet'))}</button></div>`;
   if(noRes.length||odl.length||naOver.length||limChk.length)h+=`<div class="panel" style="border-color:var(--tape)"><h3 class="danger">${esc(t('needAttention'))}</h3><div class="hist">${limChk.map(c=>`<div class="x"><b>${esc(t('limCheck'))}</b> · <a href="#" data-a="open" data-id="${esc(c.id)}">${esc(ctitle(c))}</a> <span class="meta">${esc(c.closeReason||t('st_Decided'))} · ${fd(c.closeDate)}</span><span class="sp"></span><button class="sm" type="button" data-a="limEdit" data-id="${esc(c.id)}">${esc(t('limSet'))}</button></div>`).join('')}${naOver.map(o=>`<div class="x"><b>${esc(t('nextAction'))}</b> · ${esc(o.na.text)} · ${fd(o.na.d)} · <a href="#" data-a="open" data-id="${esc(o.c.id)}">${esc(ctitle(o.c))}</a><span class="sp"></span><button class="sm" type="button" data-a="naDone" data-id="${esc(o.c.id)}">${esc(t('done'))}</button></div>`).join('')}${odl.map(o=>`<div class="x"><b>${esc(t('overdueDl'))}</b> ${esc(o.x.label||'')} · ${fd(o.x.d)} · <a href="#" data-a="open" data-id="${esc(o.c.id)}">${esc(ctitle(o.c))}</a><span class="sp"></span><button class="sm" type="button" data-a="dlDone" data-id="${esc(o.c.id)}" data-i="${o.i}">${esc(t('done'))}</button></div>`).join('')}${noRes.sort((a,b)=>a.nextDate<b.nextDate?-1:1).map(c=>`<div><b>${esc(t('noResult'))}</b> · ${fd(c.nextDate)} · <a href="#" data-a="open" data-id="${esc(c.id)}">${esc(ctitle(c))}</a> <span class="meta">${esc(cname(c))}</span><span class="sp"></span><button class="sm pri" type="button" data-a="hear" data-id="${esc(c.id)}">${esc(t('update'))}</button></div>`).join('')}</div></div>`;
   const apT=apptsOn(TODAY),fus=clients.map(c=>({c,f:fuOpen(c)})).filter(o=>o.f&&o.f.fu<=TODAY);
@@ -473,7 +473,7 @@ function vReports_(){
 }
 
 const TABS=[['home','home','⌂'],['clients','clients','👥'],['diary','diary','📅'],['fee','fee','₨'],['more','more','☰']];
-const GROUP={home:'home',clients:'clients',diary:'diary',calendar:'diary',cases:'diary',tasks:'diary',fee:'fee',reports:'more',settings:'more'};
+const GROUP={results:'home',home:'home',clients:'clients',diary:'diary',calendar:'diary',cases:'diary',tasks:'diary',fee:'fee',reports:'more',settings:'more'};
 const SUB={diary:[['diary','list'],['calendar','calendar'],['cases','cases'],['tasks','tasksTab']],more:[['settings','settings'],['reports','reports']]};
 const lastSub={diary:'diary',more:'settings'};
 function render(){MASK=!!(settings.priv&&isAdmin);try{render_()}finally{MASK=false}}
@@ -482,7 +482,7 @@ function render_(){
   $('#tabs').innerHTML=TABS.filter(([v])=>v!=='fee'||isAdmin).map(([v,k,ic])=>`<button type="button" data-a="tab" data-v="${v}" data-nav="1" class="${v===g?'on':''}"><i aria-hidden="true">${ic}</i>${esc(t(k))}</button>`).join('');
   const pb=$('#privBtn');if(pb){pb.style.display=isAdmin?'':'none';pb.textContent=settings.priv?t('showAmounts'):t('hideAmounts')}
   if(!S.key)return;
-  const V={tasks:vTasks,home:vHome,diary:vDiary,calendar:vCal,cases:vCases,clients:vClients,fee:vFee,reports:vReports,settings:vSettings};
+  const V={results:vResults,tasks:vTasks,home:vHome,diary:vDiary,calendar:vCal,cases:vCases,clients:vClients,fee:vFee,reports:vReports,settings:vSettings};
   const seg=SUB[g]?`<div class="seg">${SUB[g].map(([v,k])=>`<button type="button" data-a="tab" data-v="${v}" class="${v===view?'on':''}">${esc(t(k))}</button>`).join('')}</div>`:'';
   $('#view').innerHTML=seg+(view!=='settings'?gBanner()+backupNote():'')+(V[view]||vHome)();if(view==='settings')storeInfo();
   {const use={};cases.forEach(c=>{if(c.court)use[c.court]=(use[c.court]||0)+1});$('#courts').innerHTML=[...new Set([...courtsDir().map(x=>x.name),...Object.keys(use).sort((x,y)=>use[y]-use[x])])].filter(Boolean).map(c=>{const z=courtsDir().find(x=>x.name===c);return `<option value="${esc(c)}">${z&&z.judge?esc(z.judge):''}</option>`}).join('')}
@@ -905,11 +905,23 @@ function hImpPanel(){
     h+=`<div style="display:block"><label class="chk"><input type="checkbox" data-hi="${i}" ${x.on?'checked':''} ${c?'':'disabled'}> <b>${esc(r.title||r.caseNo||'')}</b>${r.caseNo&&r.title?' <span class="meta">· '+esc(r.caseNo)+'</span>':''}</label>
       <div class="meta">${c?esc(t('hImpTo'))+': '+esc(ctitle(c))+' · ':''}${esc(t('hImpOn'))} ${x.d?fd(x.d):'—'}${r.order?' · '+esc(r.order):''} → ${x.next?'<b>'+fd(x.next)+'</b>':esc(t('hImpNoNext'))}${r.stage?' ('+esc(r.stage)+')':''} ${flag}</div><div>${pick}</div></div>`});
   return h+`</div><div class="acts"><button class="pri" type="button" data-a="runHear">${esc(t('hImpNow'))} (${HIMPORT.filter(x=>x.on).length})</button><button type="button" class="ghost" data-a="cancelHear">${esc(t('cancel'))}</button></div></div>`}
-async function runHearings(){const rows=(HIMPORT||[]).filter(x=>x.on&&byId(x.id));if(!rows.length){toast(t('hImpNone'));return}HIMPORT=null;toast(t('working'));const befores=[];let n=0;
+async function applyRows(rows){toast(t('working'));const befores=[];let n=0;
   for(const x of rows){const c=byId(x.id);if(!c)continue;const before=clone(c),d=strip(c);
     d.hearings=[...(d.hearings||[]),{d:x.d,note:'',order:String(x.r.order||''),next:x.next||''}];if(x.next)d.nextDate=x.next;if(x.r.stage)d.stage=String(x.r.stage);
     if(await put('cases',c.id,d)){befores.push(before);n++}}
   render();undoable(t('hImpDone')+': '+n,async()=>{for(const b of befores)await put('cases',b.id,strip(b))})}
+async function runHearings(){const rows=(HIMPORT||[]).filter(x=>x.on&&byId(x.id));if(!rows.length){toast(t('hImpNone'));return}HIMPORT=null;await applyRows(rows)}
+/* ---------- today's results: type the day's orders and next dates for many cases on one screen ---------- */
+const resList=()=>cases.filter(c=>c.status==='Active'&&c.nextDate&&c.nextDate<=TODAY).sort((a,b)=>a.nextDate<b.nextDate?-1:a.nextDate>b.nextDate?1:(a.court||'').localeCompare(b.court||''));
+function vResults(){const L=resList();let h=`<h2 class="sec" style="margin-top:0">${esc(t('resTitle'))}</h2><p class="meta">${esc(t('resHelp'))}</p>`;
+  if(!L.length)return h+`<div class="empty">${esc(t('resNone'))}</div>`;
+  h+=L.map(c=>`<div class="panel" data-rid="${esc(c.id)}"><h3 style="margin:0 0 4px">${esc(ctitle(c))}</h3><p class="meta">${c.caseNo?esc(c.caseNo)+' · ':''}${esc(c.court||'')} · ${c.nextDate<TODAY?'<b class="danger">':'<b>'}${fd(c.nextDate)}</b>${c.stage?' · '+esc(c.stage):''}</p>
+    <label>${esc(t('resOrder'))}<input type="text" data-f="order" autocomplete="off"></label>
+    <div class="row2" style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1;min-width:140px">${esc(t('resNext'))}<input type="date" data-f="next"></label><label style="flex:1;min-width:140px">${esc(t('resFor'))}<input type="text" data-f="stage" value="${esc(c.stage||'')}" autocomplete="off"></label></div></div>`).join('');
+  return h+`<div class="acts" style="position:sticky;bottom:70px"><button class="pri" type="button" data-a="saveRes">${esc(t('resSave'))}</button><button type="button" class="ghost" data-a="tab" data-v="home" data-nav="1">${esc(t('cancel'))}</button></div>`}
+async function saveResults(){const rows=[];document.querySelectorAll('[data-rid]').forEach(p=>{const c=byId(p.dataset.rid);if(!c)return;const g=f=>(p.querySelector(`[data-f="${f}"]`)||{}).value||'';const order=g('order').trim(),next=g('next'),stage=g('stage').trim();
+    if(!order&&!next)return;rows.push({id:c.id,d:c.nextDate,next,r:{order,stage:stage!==(c.stage||'')?stage:(next?stage:'')}})});
+  if(!rows.length){toast(t('resEmpty'));return}if(rows.some(x=>x.next&&x.next<x.d)){toast(t('hImpBadDate'));return}view='home';await applyRows(rows)}
 async function hearTemplate(){try{const X=await XL();const H=['Case title','Case no','Court','Hearing date','Order','Next date','Next for'];const ws=X.utils.aoa_to_sheet([H,['Ali Raza vs The State','123/2026','Sessions Judge, Bahawalpur','06/12/2026','Witness absent, adjourned','15/12/2026','Evidence']]);ws['!cols']=H.map(()=>({wch:22}));
   const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Hearings');await saveFile('MLA-Diary-hearing-updates-template.xlsx',new Blob([X.write(wb,{bookType:'xlsx',type:'array'})]))}catch(e){toast('Could not load the file maker')}}
 async function excelTemplate(){try{const X=await XL();const H=['Client','Phone','Case','Case no','Opposite party','FIR no','Police station','Sections','Court','Judge','Type','Status','Filing date','Next date','Stage','Agreed fee','Received','Notes'];const ws=X.utils.aoa_to_sheet([H]);ws['!cols']=H.map(()=>({wch:18}));const ex=X.utils.aoa_to_sheet([H,['Ali Raza','0300-1234567','Ali Raza vs The State','123/2026','The State','45/2026','City Bahawalpur','302/34 PPC','Sessions Judge, Bahawalpur','','Criminal','Active','01/10/2026','05/12/2026','Bail arguments',50000,20000,'']]);
@@ -1122,7 +1134,7 @@ async function showLock(){
     try{const r=await C.fs.collection('keyrings').doc(C.email).get();C.ring=r.exists?r.data():null;mode=C.ring?'unlock':'wait';if(!C.ring&&C.adv){const m=await C.fs.collection('meta').doc('office').get().catch(()=>null);mode=m&&m.exists?'wait':'setup'}}catch(e){mode='wait';err.textContent=cErr(e)}}}
   LKMODE=mode;const show=(sel,on)=>{$(sel).style.display=on?'':'none'};
   $('#lkSub').textContent={login:t('loginSub'),setup:CLOUD?t('setupCloudSub'):t('setupSub'),unlock:CLOUD?t('signedInAs')+' '+C.email:t('unlockSub'),wait:t('waitAdd')}[mode];
-  show('#lkE',mode==='login');show('#lkU',mode!=='login'&&mode!=='wait');f.un.value=CLOUD&&C.email?C.email:'MLA Diary';show('#lkP1',mode!=='wait');show('#lkC',mode==='setup');show('#lkBtn',mode!=='wait');show('#lkRetry',mode==='wait');show('#lkOut',CLOUD&&mode!=='login');
+  show('#lkE',mode==='login');show('#lkReset',mode==='login');show('#lkU',mode!=='login'&&mode!=='wait');f.un.value=CLOUD&&C.email?C.email:'MLA Diary';show('#lkP1',mode!=='wait');show('#lkC',mode==='setup');show('#lkBtn',mode!=='wait');show('#lkRetry',mode==='wait');show('#lkOut',CLOUD&&mode!=='login');
   $('#lkL1').textContent=mode==='login'?t('loginPass'):mode==='setup'?t('newPass'):t('password');
   $('#lkWarn').textContent=mode==='setup'?t('passWarn'):'';$('#lkBtn').textContent=mode==='login'?t('signIn'):mode==='setup'?t('setPass'):t('unlock');
   show('#lkErase',!CLOUD&&mode==='unlock');show('#lkRestore',!CLOUD);show('#lkHere',TABLOCK==='busy'||TABLOCK==='lost');if(TABLOCK==='busy')err.textContent=t('openElsewhere');if(TABLOCK==='lost')err.textContent=t('openedElsewhere');
@@ -1147,7 +1159,7 @@ $('#lockForm').addEventListener('submit',async e=>{e.preventDefault();const f=E(
   if(TABLOCK==='busy'||TABLOCK==='lost'){err.textContent=t('openElsewhere');return}
   btn.disabled=true;
   try{
-    if(LKMODE==='login'){try{await C.auth.signInWithEmailAndPassword(f.em.value.trim(),p1)}catch(x){err.textContent=t('wrongLogin');return}await showLock();return}
+    if(LKMODE==='login'){try{await C.auth.signInWithEmailAndPassword(f.em.value.trim(),p1)}catch(x){err.textContent=x&&x.code==='auth/too-many-requests'?t('tooMany'):x&&x.code==='auth/network-request-failed'?t('netFail'):t('wrongLogin');return}await showLock();return}
     if(LKMODE==='setup'){if(p1.length<6){err.textContent=t('passShort');return}if(p1!==f.p2.value){err.textContent=t('passMismatch');return}
       if(!CLOUD){const salt=crypto.getRandomValues(new Uint8Array(16));const key=await deriveKey(p1,salt,IT);const ver=await enc(key,te.encode('mla-ok'));
         await idbPut('kv','meta',{salt,ver,it:IT});S.key=key;S.meta={salt,ver,it:IT};load_({});settings.created=TODAY;await persist();opened();return}
@@ -1224,6 +1236,8 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]'
   if(a==='mic'){const tg=el.previousElementSibling;if(tg)voice(tg,el)}
   if(a==='rmStaff'){if(!el.dataset.sure){el.dataset.sure=1;el.textContent=t('tapAgain');return}const id=el.dataset.id;if(!navigator.onLine){toast(t('needOnline'));return}try{await C.fs.collection('staff').doc(id).delete();await C.fs.collection('keyrings').doc(id).delete();const others=await rotateOffice(id);audit('cases','-','Staff removed: '+id+' (office key changed)');toast(t('deleted'));if(others.length)alert(t('readdStaff')+' '+others.join(', '));staffList()}catch(x){status('');toast(cErr(x))}}
   if(a==='lkRetry')showLock();
+  if(a==='saveRes')saveResults();
+  if(a==='lkReset'){const em=(E($('#lockForm')).em.value||'').trim(),err=$('#lkErr');if(!em){err.textContent=t('resetNeedEmail');return}try{await C.auth.sendPasswordResetEmail(em);err.textContent='';toast(t('resetSent'));$('#lkWarn').textContent=t('resetSent')}catch(x){err.textContent=x&&x.code==='auth/too-many-requests'?t('tooMany'):x&&x.code==='auth/network-request-failed'?t('netFail'):t('resetFail')}}
   if(a==='lkOut'){try{await C.auth.signOut()}catch(x){}showLock()}
   if(a==='restoreStart'){E($('#restoreForm')).reset();$('#rsErr').textContent='';$('#rsOk').textContent='';$('#rsWarn').textContent=CLOUD?t('importWarn'):(S.meta?t('restoreWarn'):'');$('#rsCurL').style.display=!CLOUD&&S.meta&&!S.key?'':'none';$('#restoreDlg').showModal()}
   if(a==='rsTest'){RSTEST=true;$('#restoreForm').requestSubmit()}
