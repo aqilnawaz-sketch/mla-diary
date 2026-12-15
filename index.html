@@ -132,6 +132,13 @@ details.more{border:1px solid var(--line);border-radius:10px;padding:8px 12px;ma
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){.day{grid-template-columns:1fr;gap:8px}.dt b{display:inline;font-size:24px;margin-inline-end:8px}.cal button{min-height:48px;padding:4px 2px}.dlrow{grid-template-columns:1fr 1fr}.dlrow button{grid-column:1/-1}
 table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+.tc-court{display:flex;align-items:center;gap:8px;margin:16px 0 6px;color:var(--gold2);font-weight:700;letter-spacing:.02em}.tc-court span{margin-inline-start:auto;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#16120a;border-radius:999px;padding:0 10px;font-size:13px}
+.tcard{background:linear-gradient(160deg,#1b1a22,#121217);border:1px solid #3a321c;border-radius:14px;margin:0 0 10px;box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(228,196,110,.12);transition:transform .18s}
+.tc-h{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer}.tc-h b{display:block;font-size:17px;color:var(--gold3)}.tc-h small{color:var(--mute)}.tc-go{margin-inline-start:auto;font-size:20px;opacity:.8}
+.tc-f{padding:0 16px 14px;border-top:1px solid #2b2a33}.tc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tc-chips input{flex:1;min-width:140px;width:auto}
+.brief{background:linear-gradient(170deg,#18171f,#0e0e12);border:1px solid var(--gold);border-radius:16px;padding:18px;margin-bottom:14px}.br-h{text-align:center;margin-bottom:14px}.br-h h2{margin:2px 0;color:var(--gold2);font-size:26px}.br-h small{color:var(--mute)}
+.br-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.bk{border:1px solid #3a321c;border-radius:12px;padding:12px;text-align:center;background:#141319}.bk b{display:block;font-size:24px;color:var(--gold3)}.bk small{color:var(--mute)}.brief h3{color:var(--gold2)}
+@media print{header,nav,.acts,#undoBar{display:none!important}body,.brief,.bk{background:#fff!important;color:#000!important}.brief{border-color:#b8902c}.bk b,.br-h h2,.brief h3{color:#8a6a1c!important}}
 </style>
 
 </head>
@@ -194,7 +201,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <details id="cfMore" class="more"><summary data-t="moreDetails"></summary>
       <h4 data-t="nextAction"></h4><p class="meta" data-t="naHelp"></p>
       <div class="g2"><label style="grid-column:1/-1"><span data-t="naWhat"></span><input name="naText" data-voice></label>
-        <label><span data-t="naWho"></span><select name="naWho"><option value="Advocate" data-t="advocate"></option><option value="Komal" data-t="komal"></option><option value="Munshi" data-t="munshi"></option></select></label>
+        <label><span data-t="naWho"></span><select name="naWho"><option value="Advocate" data-t="advocate"></option><option value="Munshi" data-t="munshi"></option></select></label>
         <label><span data-t="naDue"></span><input type="date" name="naD"></label></div>
       <h4 data-t="parties"></h4><div id="ptRows" class="hist"></div><button type="button" class="sm ghost" data-a="addPt" data-t="addParty"></button>
       <div class="g2"><label><span data-t="assocCounsel"></span><input name="assocCounsel" list="acList" autocomplete="off"></label></div>
@@ -287,7 +294,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <dialog id="otDlg"><form id="otForm" autocomplete="off"><div class="dh"><h3 data-t="otAdd"></h3><button type="button" class="sm ghost" data-a="close" data-t="close"></button></div>
   <div class="db"><label><span data-t="otType"></span><select name="type"></select></label>
     <label><span data-t="otText"></span><input name="text" data-voice></label>
-    <div class="g2"><label><span data-t="naWho"></span><select name="who"><option value="Advocate" data-t="advocate"></option><option value="Komal" data-t="komal"></option><option value="Munshi" data-t="munshi"></option></select></label><label><span data-t="naDue"></span><input type="date" name="d"><div class="pick" data-pick="jumpT"></div></label></div>
+    <div class="g2"><label><span data-t="naWho"></span><select name="who"><option value="Advocate" data-t="advocate"></option><option value="Munshi" data-t="munshi"></option></select></label><label><span data-t="naDue"></span><input type="date" name="d"><div class="pick" data-pick="jumpT"></div></label></div>
     <label><span data-t="otCase"></span><select name="cid"></select></label>
     <div class="acts"><button class="pri" type="submit" data-t="save"></button><button type="button" class="ghost" data-a="close" data-t="cancel"></button><button type="button" class="ghost danger" id="otDel" data-a="otDel" data-t="del"></button></div></div></form></dialog>
 <dialog id="courtDlg"><form id="courtForm" autocomplete="off"><div class="dh"><h3 data-t="courtDir"></h3><button type="button" class="sm ghost" data-a="close" data-t="close"></button></div>
@@ -348,7 +355,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <dialog id="fabDlg"><div class="dh"><h3 data-t="newWhat"></h3><button type="button" class="sm ghost" data-a="close" data-t="close"></button></div>
   <div class="db"><div class="acts fabacts"><button type="button" class="pri" data-a="newClient" data-t="newClient"></button><button type="button" class="pri" data-a="newCase" data-t="newCase"></button><button type="button" class="pri" data-a="appt" data-t="apptAdd"></button><button type="button" class="pri" data-a="otEdit" data-t="otAdd"></button><button type="button" data-a="goSearch" data-t="findCase"></button></div></div></dialog>
 <script src="config.js?v=25"></script>
-<script src="i18n.js?v=32"></script>
-<script src="app.js?v=32"></script>
+<script src="i18n.js?v=33"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>
