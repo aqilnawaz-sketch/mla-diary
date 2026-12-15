@@ -8,7 +8,7 @@ const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);retu
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const fd=s=>{if(!s)return '—';const d=new Date(s+'T00:00');return isNaN(d)?String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])):d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()};
 let MASK=false;const rs=n=>MASK?'Rs •••••':'Rs '+Math.round(+n||0).toLocaleString('en-PK');
-const WHO=['Advocate','Komal','Munshi'];const whoL=w=>w==='Munshi'?t('munshi'):w==='Komal'?t('komal'):t('advocate');
+const WHO=['Advocate','Munshi'];const whoL=w=>w==='Munshi'?t('munshi'):t('advocate');
 const TYPES=['Civil','Criminal','Bail','Family','Khula / Divorce','Guardianship','Rent','Writ (LHC)','Appeal / Revision','Service','FIA','NAB','ATC','Banking','Revenue','Consumer','Other'];
 const ST=['Active','Decided','Withdrawn','Closed'];
 const COURT_TYPES=['Civil Judge','Senior Civil Judge','Family Judge','Guardian Judge','Rent Controller','Judicial Magistrate','Additional Sessions Judge','Sessions Judge','Special Judge (Central)','Anti-Terrorism Court','Banking Court','Accountability Court','Consumer Court','Labour Court','Service Tribunal','Revenue Court','Lahore High Court','Federal Shariat Court'];
@@ -155,6 +155,10 @@ const newId=()=>Date.now().toString(36)+crypto.getRandomValues(new Uint32Array(1
 function waNum(p){p=String(p||'').replace(/\D/g,'');if(!p)return '';if(p.startsWith('0'))p='92'+p.slice(1);else if(p.length===10&&p.startsWith('3'))p='92'+p;return p}
 function waLink(phone,msg){const n=waNum(phone);return n?'https://wa.me/'+n+'?text='+encodeURIComponent(msg):''}
 const dmy=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+function waShow(items,title){$('#waAllDlg h3').textContent=title||t('waAllTitle');
+  $('#waAllList').innerHTML=(items.some(o=>o.w)?`<div class="acts" style="margin:0 0 8px"><button class="pri" type="button" data-a="waNext">💬 ${esc(t('waNext'))} <span id="waLeft"></span></button></div>`:'')+items.map(o=>`<div><b>${esc(o.name||t('untitledClient'))}</b> · ${esc(o.sub||'')}<span class="sp"></span>${o.w?`<a class="btn sm" href="${esc(o.w)}" target="_blank" rel="noopener" data-a="waSent">${esc(t('whatsapp'))}</a>`:`<span class="meta">${esc(t('noPhone'))}</span>`}</div>`).join('');
+  waLeft();$('#waAllDlg').showModal()}
+function waLeft(){const n=document.querySelectorAll('#waAllList a[data-a="waSent"]:not(.ghost)').length,el=document.getElementById('waLeft');if(el)el.textContent='('+n+')';const b=document.querySelector('[data-a="waNext"]');if(b)b.disabled=!n}
 const waHear=c=>waLink(cphone(c),`السلام علیکم ${cname(c)||''}،\nآپ کا مقدمہ "${ctitle(c)}" مورخہ ${dmy(c.nextDate)} کو${c.court?' '+c.court+' کی عدالت میں':''} پیشی کے لیے مقرر ہے${c.stage?' ('+c.stage+')':''}۔ کسی بھی معلومات کے لیے رابطہ کریں: 0333-3621111\nمیاں لاء ایسوسی ایٹس\n\nAssalam-o-Alaikum ${cname(c)||''}, your case "${ctitle(c)}" is fixed for hearing on ${fd(c.nextDate)}${c.court?' before '+c.court:''}${c.stage?' ('+c.stage+')':''}. Please contact us if needed. — ${FIRM.name}, 0333-3621111`);
 
 /* ---------- libraries & files ---------- */
@@ -299,6 +303,15 @@ async function receipt(cid,i,how){
 }
 
 /* ---------- pieces ---------- */
+const nextCourt=(d,n)=>{let x=addDays(d,n);if(new Date(x+'T00:00').getDay()===0)x=addDays(x,1);return x};
+const addMon=d=>{const x=new Date(d+'T00:00');const m=x.getMonth();x.setMonth(m+1);if(x.getMonth()!==(m+1)%12)x.setDate(0);let r=iso(x);if(x.getDay()===0)r=addDays(r,1);return r};
+function todayCards(tl){const g={};for(const c of tl)(g[c.court||'—']=g[c.court||'—']||[]).push(c);
+  return Object.entries(g).map(([ct,l])=>`<div class="tc-court">⚖️ ${esc(ct)}${l[0].judge?' · '+esc(l[0].judge):''} <span>${l.length}</span></div>`+l.map(c=>{const w=waHear(c);return `<div class="tcard" data-tid="${esc(c.id)}">
+    <div class="tc-h" data-a="tcOpen" data-id="${esc(c.id)}"><div><b>${esc(ctitle(c))}</b><small>${esc(cname(c)||'')}${c.caseNo?' · '+esc(c.caseNo):''}${c.stage?' · '+esc(c.stage):''}</small></div><span class="tc-go">✍️</span></div>
+    <div class="tc-f" hidden><label>${esc(t('resOrder'))}<input type="text" data-f="order" autocomplete="off"></label>
+      <div class="tc-chips">${[[7,'w1'],[14,'w2']].map(([n,k])=>`<button type="button" class="sm" data-a="tcChip" data-v="${nextCourt(TODAY,n)}">${esc(t(k))}</button>`).join('')}<button type="button" class="sm" data-a="tcChip" data-v="${addMon(TODAY)}">${esc(t('m1'))}</button><input type="date" data-f="next" aria-label="${esc(t('resNext'))}"></div>
+      <label>${esc(t('resFor'))}<input type="text" data-f="stage" value="${esc(c.stage||'')}" autocomplete="off"></label>
+      <div class="acts"><button class="pri" type="button" data-a="tcSave" data-id="${esc(c.id)}">${esc(t('resSave'))}</button><button type="button" class="ghost" data-a="open" data-id="${esc(c.id)}">${esc(t('details'))}</button>${w?`<a class="btn ghost" href="${esc(w)}" target="_blank" rel="noopener">💬</a>`:''}</div></div></div>`}).join('')).join('')}
 function rowHTML(c,pre){
   const b=isAdmin?bal(c.id):0,w=waHear(c);
   const na=naOpen(c);
@@ -313,7 +326,7 @@ const count=(arr,f)=>{const m={};arr.forEach(x=>{const k=f(x)||'—';m[k]=(m[k]|
 const clientBal=cid=>cases.filter(x=>x.clientId===cid).reduce((a,x)=>a+bal(x.id),0);
 function feeRemLink(cid){const o=MASK;MASK=false;try{return feeRemLink_(cid)}finally{MASK=o}}
 function feeRemLink_(cid){const cl=cli(cid);const cs=cases.filter(x=>x.clientId===cid&&bal(x.id)>0);if(!cs.length)return '';const tot=cs.reduce((a,x)=>a+bal(x.id),0);
-  return waLink(cl.phone,`Assalam-o-Alaikum ${cl.name||''}, a gentle reminder from ${FIRM.name}: fee balance of ${rs(tot)} is pending for ${cs.map(x=>'"'+ctitle(x)+'" ('+rs(bal(x.id))+')').join(', ')}. Kindly arrange it at your convenience. JazakAllah. — ${FIRM.adv}, 0333-3621111`)}
+  return waLink(cl.phone,`السلام علیکم ${cl.name||''}،\nمیاں لاء ایسوسی ایٹس کی جانب سے نرم یاددہانی: ${cs.map(x=>'"'+ctitle(x)+'" ('+rs(bal(x.id))+')').join('، ')} کی فیس میں ${rs(tot)} باقی ہیں۔ براہ کرم سہولت کے مطابق ادائیگی کا بندوبست فرما دیں۔ جزاک اللہ۔\n${FIRM.adv}، 0333-3621111\n\nAssalam-o-Alaikum ${cl.name||''}, a gentle reminder from ${FIRM.name}: fee balance of ${rs(tot)} is pending for ${cs.map(x=>'"'+ctitle(x)+'" ('+rs(bal(x.id))+')').join(', ')}. Kindly arrange it at your convenience. JazakAllah. — ${FIRM.adv}, 0333-3621111`)}
 const dueSoon=()=>cases.filter(c=>c.status==='Active').flatMap(c=>(c.deadlines||[]).map((x,i)=>({c,x,i}))).filter(o=>!o.x.done&&o.x.d&&addDays(o.x.d,-(o.x.rem===0?0:(+o.x.rem||2)))<=TODAY).sort((a,b)=>a.x.d<b.x.d?-1:1);
 const daysLeft=d=>Math.round((new Date(d+'T00:00')-new Date(TODAY+'T00:00'))/864e5);
 const upcomingDl=()=>cases.filter(c=>c.status==='Active').flatMap(c=>(c.deadlines||[]).map((x,i)=>({c,x,i}))).filter(o=>!o.x.done&&o.x.d&&o.x.d<=addDays(TODAY,15)).sort((a,b)=>a.x.d<b.x.d?-1:1);
@@ -341,7 +354,7 @@ function prepPanel(tml){const tom=addDays(TODAY,1),ap=apptsOn(tom);
   ${tml.length?`<div class="acts" style="margin-top:10px"><button class="sm" type="button" data-a="causePdf">${esc(t('causeList'))}</button><button class="sm" type="button" data-a="roundSheet">${esc(t('roundSheet'))}</button><button class="sm" type="button" data-a="waAll">${esc(t('waAll'))}</button></div>`:''}</div>`}
 const otRow=x=>{const c=x.cid&&byId(x.cid);return `<div class="${x.done?'':x.d&&x.d<TODAY?'x':''}">${x.done?'<s>':''}<b>${esc(x.type&&x.type!=='Other'?x.type:'')}</b>${x.type&&x.type!=='Other'&&x.text?' — ':''}${esc(x.text||'')}${x.done?'</s>':''} <span class="meta">${esc(whoL(x.who))}${x.d?' · '+fd(x.d):''}${x.done&&x.doneOn?' · ✓ '+fd(x.doneOn):''}</span>${c?` · <a href="#" data-a="open" data-id="${esc(c.id)}">${esc(ctitle(c))}</a>`:''}<span class="sp"></span>${x.done?'':`<button class="sm" type="button" data-a="otDone" data-id="${esc(x.id)}">${esc(t('done'))}</button>`}<button class="sm ghost" type="button" data-a="otEdit" data-id="${esc(x.id)}">${esc(t('edit'))}</button></div>`};
 function vTasks(){const open=otasks().filter(x=>!x.done).sort((x,y)=>(x.d||'9')<(y.d||'9')?-1:1),done=otasks().filter(x=>x.done).sort((x,y)=>(y.doneOn||'')<(x.doneOn||'')?-1:1).slice(0,20);
-  const mine=w=>open.filter(x=>(x.who||'Advocate')===w);
+  const mine=w=>open.filter(x=>(WHO.includes(x.who)?x.who:'Advocate')===w);
   let h=`<div class="acts" style="margin-bottom:14px"><button class="pri" type="button" data-a="otEdit">${esc(t('otAdd'))}</button></div>`;
   if(!open.length)h+=`<div class="empty">${esc(t('otNone'))}</div>`;
   for(const w of WHO){const l=mine(w);if(l.length)h+=`<h2 class="sec">${esc(whoL(w))} · ${l.length}</h2><div class="hist">${l.map(otRow).join('')}</div>`}
@@ -362,13 +375,14 @@ function vHome(){
   if(ui.gq.trim())return h+searchAll(ui.gq);
   const card=(n,l,v,al)=>`<button type="button" class="chip ${al?'alert':''}" data-a="tab" data-v="${v}" data-nav="1"><b>${esc(n)}</b><small>${esc(l)}</small></button>`;
   h+=`<div class="chips">${card(tl.length,t('todayH'),'diary')}${card(tml.length,t('tomorrowH'),'diary')}${card(pend.length,t('filingsWeek'),'diary',odl.length)}${isAdmin?card(fdue.length,t('feesDueWeek'),'fee',fdue.some(o=>o.ni.d<TODAY)):''}</div>`;
-  h+=`<div class="acts" style="margin:4px 0 14px"><button class="pri" type="button" data-a="tab" data-v="results">✍️ ${esc(t('resBtn'))} (${resList().length})</button><button class="pri" type="button" data-a="hearHome">📋 ${esc(t('qImport'))}</button><button type="button" data-a="waTom">💬 ${esc(t('qWa'))} (${tml.length})</button></div>`;
+  h+=`<div class="acts" style="margin:4px 0 14px"><button class="pri" type="button" data-a="tab" data-v="results">✍️ ${esc(t('resBtn'))} (${resList().length})</button><button class="pri" type="button" data-a="hearHome">📋 ${esc(t('qImport'))}</button><button type="button" data-a="waTom">💬 ${esc(t('qWa'))} (${tml.length})</button><button type="button" class="${dd.getDay()===0||dd.getDay()===1?'pri':''}" data-a="tab" data-v="brief">📊 ${esc(t('briefBtn'))}</button></div>`;
   h+=`<div class="acts" style="margin:-6px 0 18px"><button type="button" data-a="newEnq">${esc(t('newEnq'))}</button><button type="button" data-a="newClient">${esc(t('newClient'))}</button><button type="button" data-a="newCase">${esc(t('newCase'))}</button><button type="button" class="ghost" data-a="causePdf">${esc(t('causeList'))}</button><button type="button" class="ghost" data-a="roundSheet">${esc(t('roundSheet'))}</button></div>`;
   if(noRes.length||odl.length||naOver.length||limChk.length)h+=`<div class="panel" style="border-color:var(--tape)"><h3 class="danger">${esc(t('needAttention'))}</h3><div class="hist">${limChk.map(c=>`<div class="x"><b>${esc(t('limCheck'))}</b> · <a href="#" data-a="open" data-id="${esc(c.id)}">${esc(ctitle(c))}</a> <span class="meta">${esc(c.closeReason||t('st_Decided'))} · ${fd(c.closeDate)}</span><span class="sp"></span><button class="sm" type="button" data-a="limEdit" data-id="${esc(c.id)}">${esc(t('limSet'))}</button></div>`).join('')}${naOver.map(o=>`<div class="x"><b>${esc(t('nextAction'))}</b> · ${esc(o.na.text)} · ${fd(o.na.d)} · <a href="#" data-a="open" data-id="${esc(o.c.id)}">${esc(ctitle(o.c))}</a><span class="sp"></span><button class="sm" type="button" data-a="naDone" data-id="${esc(o.c.id)}">${esc(t('done'))}</button></div>`).join('')}${odl.map(o=>`<div class="x"><b>${esc(t('overdueDl'))}</b> ${esc(o.x.label||'')} · ${fd(o.x.d)} · <a href="#" data-a="open" data-id="${esc(o.c.id)}">${esc(ctitle(o.c))}</a><span class="sp"></span><button class="sm" type="button" data-a="dlDone" data-id="${esc(o.c.id)}" data-i="${o.i}">${esc(t('done'))}</button></div>`).join('')}${noRes.sort((a,b)=>a.nextDate<b.nextDate?-1:1).map(c=>`<div><b>${esc(t('noResult'))}</b> · ${fd(c.nextDate)} · <a href="#" data-a="open" data-id="${esc(c.id)}">${esc(ctitle(c))}</a> <span class="meta">${esc(cname(c))}</span><span class="sp"></span><button class="sm pri" type="button" data-a="hear" data-id="${esc(c.id)}">${esc(t('update'))}</button></div>`).join('')}</div></div>`;
   const apT=apptsOn(TODAY),fus=clients.map(c=>({c,f:fuOpen(c)})).filter(o=>o.f&&o.f.fu<=TODAY);
   if(apT.length)h+=`<h2 class="sec">${esc(t('apptToday'))}</h2><div class="hist">${apT.map(apptRow).join('')}</div>`;
   if(fus.length)h+=`<h2 class="sec">${esc(t('followUps'))}</h2><div class="hist">${fus.map(o=>`<div class="${o.f.fu<TODAY?'x':''}"><a href="#" data-a="openClient" data-id="${esc(o.c.id)}"><b>${esc(o.c.name||t('untitledClient'))}</b></a> · ${fd(o.f.fu)}${o.f.note?' · <span class="meta">'+esc(o.f.note)+'</span>':''}<span class="sp"></span>${o.c.phone?`<a class="btn sm ghost" href="tel:${esc(dg(o.c.phone))}">${esc(t('call'))}</a>`:''}<button class="sm" type="button" data-a="logFor" data-id="${esc(o.c.id)}">${esc(t('logAdd'))}</button></div>`).join('')}</div>`;
-  h+=`<h2 class="sec">${esc(t('todayH'))}</h2>`+(tl.length?`<div class="rows">${tl.map(c=>rowHTML(c)).join('')}</div>`:`<div class="empty">${esc(t('nothingToday'))}</div>`);
+  if(settings.icsAt&&settings.icsSig&&settings.icsSig!==icsSig(settings.icsAt))h+=`<div class="note">📅 ${esc(t('icsStale'))} <button class="sm pri" type="button" data-a="ics">${esc(t('icsUpdate'))}</button></div>`;
+  h+=`<h2 class="sec">${esc(t('todayH'))} · ${tl.length}</h2>`+(tl.length?todayCards(tl):`<div class="empty">${esc(t('nothingToday'))}</div>`);
   h+=prepPanel(tml);
   {const ot=otasks().filter(x=>!x.done&&(!x.d||x.d<=wk)).sort((x,y)=>(x.d||'9')<(y.d||'9')?-1:1);if(ot.length)h+=`<h2 class="sec">${esc(t('otTitle'))}</h2><div class="hist">${ot.slice(0,15).map(otRow).join('')}</div>`}
   const nw=nas.filter(o=>!o.na.d||o.na.d>=TODAY).slice(0,15);if(nw.length)h+=`<h2 class="sec">${esc(t('nextActions'))}</h2><div class="hist">${nw.map(o=>`<div><b>${esc(o.na.text)}</b> <span class="meta">${esc(whoL(o.na.who))}${o.na.d?' · '+fd(o.na.d):''}</span> · <a href="#" data-a="open" data-id="${esc(o.c.id)}">${esc(ctitle(o.c))}</a><span class="sp"></span><button class="sm ghost" type="button" data-a="naDone" data-id="${esc(o.c.id)}">${esc(t('done'))}</button></div>`).join('')}</div>`;
@@ -447,8 +461,8 @@ function vFee(){
   let h=`<div class="chips">${chip(rs(agreedAll),t('totalFee'))}${chip(rs(recA),t('recAll'))}${chip(rs(due),t('remaining'),due)}${chip(rs(recM),t('recMonth'))}${chip(rs(expM),t('expMonth'))}</div>`;
   const ups=cases.map(c=>({c,ni:nextInst(c.id)})).filter(o=>o.ni&&daysLeft(o.ni.d)<=30).sort((a,b)=>a.ni.d<b.ni.d?-1:1);
   const noPlan=cases.filter(c=>c.status==='Active'&&bal(c.id)>0&&!nextInst(c.id));
-  h+=`<div class="panel"><h3>${esc(t('feeReminders'))}</h3>${ups.length?`<div class="hist">${ups.map(o=>{const n=daysLeft(o.ni.d),due=addDays(o.ni.d,-(+o.ni.rem||0))<=TODAY;return `<div class="${n<0?'x':due?'p':''}"><b>${rs(o.ni.due)}</b> · ${fd(o.ni.d)} (${dl(o.ni.d)}) · <a href="#" data-a="openClient" data-id="${esc(o.c.clientId||'')}">${esc(cname(o.c)||t('untitledClient'))}</a> · ${esc(ctitle(o.c))}${due?` · <span class="tag due">${esc(t('remindNow'))}</span>`:''}<span class="sp"></span>${cphone(o.c)?`<button class="sm" type="button" data-a="feeRem" data-id="${esc(o.c.clientId)}">${esc(t('whatsapp'))}</button>`:''}<button class="sm ghost" type="button" data-a="pay" data-id="${esc(o.c.id)}">${esc(t('addFee'))}</button></div>`}).join('')}</div>`:`<p class="meta">${esc(t('noFeeRem'))}</p>`}
-  ${noPlan.length?`<p class="meta" style="margin-top:10px">${esc(t('noDueSet'))}</p><div class="hist">${noPlan.map(c=>`<div>${esc(cname(c)||t('untitledClient'))} · ${esc(ctitle(c))} · ${esc(t('remaining'))} <b>${rs(bal(c.id))}</b><span class="sp"></span><button class="sm" type="button" data-a="inst" data-id="${esc(c.id)}">${esc(t('feeDueDate'))}</button></div>`).join('')}</div>`:''}</div>`;
+  h+=`<div class="panel"><h3>${esc(t('feeReminders'))}</h3>${cases.some(c=>bal(c.id)>0&&cphone(c))?`<div class="acts" style="margin:0 0 8px"><button class="pri sm" type="button" data-a="feeRemAll">💬 ${esc(t('feeRemAll'))}</button></div>`:''}${ups.length?`<div class="hist">${ups.map(o=>{const n=daysLeft(o.ni.d),due=addDays(o.ni.d,-(+o.ni.rem||0))<=TODAY;return `<div class="${n<0?'x':due?'p':''}"><b>${rs(o.ni.due)}</b> · ${fd(o.ni.d)} (${dl(o.ni.d)}) · <a href="#" data-a="openClient" data-id="${esc(o.c.clientId||'')}">${esc(cname(o.c)||t('untitledClient'))}</a> · ${esc(ctitle(o.c))}${due?` · <span class="tag due">${esc(t('remindNow'))}</span>`:''}<span class="sp"></span>${cphone(o.c)?`<button class="sm" type="button" data-a="feeRem" data-id="${esc(o.c.clientId)}">${esc(t('whatsapp'))}</button>`:''}<button class="sm ghost" type="button" data-a="pay" data-id="${esc(o.c.id)}">${esc(t('addFee'))}</button></div>`}).join('')}</div>`:`<p class="meta">${esc(t('noFeeRem'))}</p>`}
+  ${noPlan.length?`<p class="meta" style="margin-top:10px">${esc(t('noDueSet'))}</p><div class="hist">${noPlan.map(c=>`<div>${esc(cname(c)||t('untitledClient'))} · ${esc(ctitle(c))} · ${esc(t('remaining'))} <b>${rs(bal(c.id))}</b><span class="sp"></span>${cphone(c)?`<button class="sm" type="button" data-a="feeRem" data-id="${esc(c.clientId)}">${esc(t('whatsapp'))}</button>`:''}<button class="sm ghost" type="button" data-a="inst" data-id="${esc(c.id)}">${esc(t('feeDueDate'))}</button></div>`).join('')}</div>`:''}</div>`;
   if(!cases.some(c=>owed(c.id)))h+=`<div class="empty">${esc(t('feeHowTo'))}</div>`;
   const dcl=[...new Set(cases.filter(c=>bal(c.id)>0).map(c=>c.clientId||''))].map(cid=>({cid,cs:cases.filter(c=>(c.clientId||'')===cid&&bal(c.id)>0)})).sort((a,b)=>clientBal(b.cid)-clientBal(a.cid));
   h+=`<h2 class="sec">${esc(t('feeDue'))}</h2>`+(dcl.length?`<table class="stack"><thead><tr><th>${esc(t('client'))}</th><th>${esc(t('cases'))}</th><th class="n">${esc(t('agreed'))}</th><th class="n">${esc(t('received'))}</th><th class="n">${esc(t('balance'))}</th><th>${esc(t('feeReminder'))}</th></tr></thead><tbody>${dcl.map(g=>{const cl=cli(g.cid),all=cases.filter(c=>(c.clientId||'')===g.cid);return `<tr><td><a href="#" data-a="openClient" data-id="${esc(g.cid)}"><b>${esc(cl.name||t('untitledClient'))}</b></a></td><td>${g.cs.map(c=>`<a href="#" data-a="open" data-id="${esc(c.id)}">${esc(ctitle(c))}</a>`).join('<br>')}</td><td class="n">${rs(all.reduce((a,c)=>a+owed(c.id),0))}</td><td class="n">${rs(all.reduce((a,c)=>a+paid(c.id),0))}</td><td class="n"><b>${rs(g.cs.reduce((a,c)=>a+bal(c.id),0))}</b></td><td>${cl.phone?`<button class="sm" type="button" data-a="feeRem" data-id="${esc(g.cid)}">${esc(t('whatsapp'))}</button>`:'<span class="meta">—</span>'}</td></tr>`}).join('')}</tbody></table>`:`<div class="empty">—</div>`);
@@ -475,7 +489,7 @@ function vReports_(){
 }
 
 const TABS=[['home','home','⌂'],['clients','clients','👥'],['diary','diary','📅'],['fee','fee','₨'],['more','more','☰']];
-const GROUP={results:'home',home:'home',clients:'clients',diary:'diary',calendar:'diary',cases:'diary',tasks:'diary',fee:'fee',reports:'more',settings:'more'};
+const GROUP={brief:'home',results:'home',home:'home',clients:'clients',diary:'diary',calendar:'diary',cases:'diary',tasks:'diary',fee:'fee',reports:'more',settings:'more'};
 const SUB={diary:[['diary','list'],['calendar','calendar'],['cases','cases'],['tasks','tasksTab']],more:[['settings','settings'],['reports','reports']]};
 const lastSub={diary:'diary',more:'settings'};
 function render(){MASK=!!(settings.priv&&isAdmin);try{render_()}finally{MASK=false}}
@@ -484,11 +498,11 @@ function render_(){
   $('#tabs').innerHTML=TABS.filter(([v])=>v!=='fee'||isAdmin).map(([v,k,ic])=>`<button type="button" data-a="tab" data-v="${v}" data-nav="1" class="${v===g?'on':''}"><i aria-hidden="true">${ic}</i>${esc(t(k))}</button>`).join('');
   const pb=$('#privBtn');if(pb){pb.style.display=isAdmin?'':'none';pb.textContent=settings.priv?t('showAmounts'):t('hideAmounts')}
   if(!S.key)return;
-  const V={results:vResults,tasks:vTasks,home:vHome,diary:vDiary,calendar:vCal,cases:vCases,clients:vClients,fee:vFee,reports:vReports,settings:vSettings};
+  const V={brief:vBrief,results:vResults,tasks:vTasks,home:vHome,diary:vDiary,calendar:vCal,cases:vCases,clients:vClients,fee:vFee,reports:vReports,settings:vSettings};
   const seg=SUB[g]?`<div class="seg">${SUB[g].map(([v,k])=>`<button type="button" data-a="tab" data-v="${v}" class="${v===view?'on':''}">${esc(t(k))}</button>`).join('')}</div>`:'';
   $('#view').innerHTML=seg+(view!=='settings'?gBanner()+backupNote():'')+(V[view]||vHome)();if(view==='settings')storeInfo();
   {const use={};cases.forEach(c=>{if(c.court)use[c.court]=(use[c.court]||0)+1});$('#courts').innerHTML=[...new Set([...courtsDir().map(x=>x.name),...Object.keys(use).sort((x,y)=>use[y]-use[x])])].filter(Boolean).map(c=>{const z=courtsDir().find(x=>x.name===c);return `<option value="${esc(c)}">${z&&z.judge?esc(z.judge):''}</option>`}).join('')}
-  {const u=k=>[...new Set(cases.map(c=>(c[k]||'').trim()).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');$('#jgList').innerHTML=u('judge');$('#ocList').innerHTML=u('oppCounsel');$('#acList').innerHTML=[...new Set(['Komal',...cases.map(c=>(c.assocCounsel||'').trim()).filter(Boolean)])].sort().map(v=>`<option value="${esc(v)}">`).join('')}
+  {const u=k=>[...new Set(cases.map(c=>(c[k]||'').trim()).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');$('#jgList').innerHTML=u('judge');$('#ocList').innerHTML=u('oppCounsel');$('#acList').innerHTML=[...new Set([...cases.map(c=>(c.assocCounsel||'').trim()).filter(Boolean)])].sort().map(v=>`<option value="${esc(v)}">`).join('')}
   $('#clientList').innerHTML=clients.map(c=>`<option value="${esc(c.name)}">${esc(c.phone||'')}</option>`).join('');
   if(curId&&$('#detDlg').open)detail(curId);
   if(curClient&&$('#clientDlg').open)clientCases(curClient);
@@ -786,8 +800,10 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]'
   case 'editClient':{const d=$('#clEdit');d.open=true;setTimeout(()=>{d.scrollIntoView({behavior:'smooth',block:'start'});const n=d.querySelector('input');if(n)n.focus()},50);break}
   case 'feeDoc':feeDoc(id,el.dataset.k);break;
   case 'waTom':ui.cause=addDays(TODAY,1);
-  case 'waAll':{const d=ui.cause||addDays(TODAY,1);const list=cases.filter(c=>c.status==='Active'&&c.nextDate===d);if(!list.length){toast(t('nothingDay'));break}$('#waAllList').innerHTML=list.map(c=>{const w=waHear(c);return `<div><b>${esc(cname(c)||t('untitledClient'))}</b> · ${esc(ctitle(c))}<span class="sp"></span>${w?`<a class="btn sm" href="${esc(w)}" target="_blank" rel="noopener" data-a="waSent">${esc(t('whatsapp'))}</a>`:`<span class="meta">${esc(t('noPhone'))}</span>`}</div>`}).join('');$('#waAllDlg').showModal();break}
-  case 'waSent':{setTimeout(()=>{el.textContent='✓ '+t('sent');el.classList.add('ghost')},300);break}case 'causePrint':causeList('print');break;case 'causeXls':causeList('xlsx');break;
+  case 'waAll':{const d=ui.cause||addDays(TODAY,1);const list=cases.filter(c=>c.status==='Active'&&c.nextDate===d);if(!list.length){toast(t('nothingDay'));break}waShow(list.map(c=>({name:cname(c),sub:ctitle(c),w:waHear(c)})));break}
+  case 'waSent':{setTimeout(()=>{el.textContent='✓ '+t('sent');el.classList.add('ghost');waLeft()},300);break}
+  case 'waNext':{const l=document.querySelector('#waAllList a[data-a="waSent"]:not(.ghost)');if(l)l.click();break}
+  case 'feeRemAll':{const seen=new Set(),it=[];for(const c of cases)if(bal(c.id)>0&&c.clientId&&!seen.has(c.clientId)){seen.add(c.clientId);const cl=cli(c.clientId);it.push({name:cl.name,sub:rs(cases.filter(x=>x.clientId===c.clientId).reduce((a,x)=>a+bal(x.id),0)),w:feeRemLink(c.clientId)})}waShow(it,t('feeRemAll'));break}case 'causePrint':causeList('print');break;case 'causeXls':causeList('xlsx');break;
   case 'backup':backup();break;
   }
 });
@@ -914,10 +930,24 @@ async function applyRows(rows){toast(t('working'));const befores=[];let n=0;
   for(const x of rows){const c=byId(x.id);if(!c)continue;const before=clone(c),d=strip(c);
     d.hearings=[...(d.hearings||[]),{d:x.d,note:'',order:String(x.r.order||''),next:x.next||''}];if(x.next)d.nextDate=x.next;if(x.r.stage)d.stage=String(x.r.stage);
     if(await put('cases',c.id,d)){befores.push(before);n++}}
-  render();undoable(t('hImpDone')+': '+n,async()=>{for(const b of befores)await put('cases',b.id,strip(b))})}
+  render();undoable(t('hImpDone')+': '+n,async()=>{for(const b of befores)await put('cases',b.id,strip(b))});
+  const tell=rows.filter(x=>x.next&&byId(x.id)).map(x=>{const c=byId(x.id);return {name:cname(c),sub:ctitle(c)+' · '+fd(x.next),w:waHear({...c,nextDate:x.next,stage:x.r.stage||c.stage})}});
+  if(tell.some(o=>o.w))setTimeout(()=>waShow(tell,t('waTellTitle')),400)}
 async function runHearings(){const rows=(HIMPORT||[]).filter(x=>x.on&&byId(x.id));if(!rows.length){toast(t('hImpNone'));return}HIMPORT=null;await applyRows(rows)}
 /* ---------- today's results: type the day's orders and next dates for many cases on one screen ---------- */
 const resList=()=>cases.filter(c=>c.status==='Active'&&c.nextDate&&c.nextDate<=TODAY).sort((a,b)=>a.nextDate<b.nextDate?-1:a.nextDate>b.nextDate?1:(a.court||'').localeCompare(b.court||''));
+function vBrief(){const a=addDays(TODAY,-7),z=addDays(TODAY,7),inW=d=>d&&d>a&&d<=TODAY;const act=cases.filter(c=>c.status==='Active');
+  const heard=cases.flatMap(c=>(c.hearings||[]).filter(h=>inW(h.d)).map(h=>({c,h}))),dec=cases.filter(c=>c.status!=='Active'&&inW(c.closeDate)),nw=cases.filter(c=>inW((c.created||'').slice(0,10)));
+  const rec=isAdmin?allPays().filter(p=>inW(p.d)).reduce((s,p)=>s+(+p.amt||0),0):0,due=isAdmin?cases.reduce((s,c)=>s+bal(c.id),0):0;
+  const days=[];for(let d=addDays(TODAY,1);d<=z;d=addDays(d,1)){const l=act.filter(c=>c.nextDate===d);days.push({d,l})}
+  const ot=otasks().filter(x=>!x.done&&x.d&&x.d<=z).length,stale=act.filter(c=>c.nextDate&&c.nextDate<TODAY).length;
+  const big=(n,l)=>`<div class="bk"><b>${n}</b><small>${esc(l)}</small></div>`;
+  let h=`<div class="brief"><div class="br-h"><small>${esc(FIRM.name)}</small><h2>${esc(t('briefT'))}</h2><small>${fd(addDays(a,1))} – ${fd(TODAY)}</small></div>
+  <div class="br-g">${big(heard.length,t('briefHeard'))}${big(dec.length,t('briefDecided'))}${big(nw.length,t('briefNew'))}${big(act.length,t('briefActive'))}${isAdmin?big(rs(rec),t('briefRec'))+big(rs(due),t('remaining')):''}</div>
+  <h3>${esc(t('briefAhead'))}</h3><div class="hist">${days.map(o=>`<div><b>${esc(WD[new Date(o.d+'T00:00').getDay()])} ${fd(o.d)}</b><span class="sp"></span>${o.l.length?`${o.l.length} ${esc(t('cases_n'))} · ${new Set(o.l.map(c=>c.court||'?')).size} ${esc(t('briefCourts'))}`:'<span class="meta">—</span>'}</div>`).join('')}</div>
+  ${stale||ot?`<h3>${esc(t('needAttention'))}</h3><div class="hist">${stale?`<div class="x">${stale} · ${esc(t('briefStale'))}<span class="sp"></span><button class="sm" type="button" data-a="tab" data-v="results">${esc(t('resBtn'))}</button></div>`:''}${ot?`<div>${ot} · ${esc(t('otTitle'))}<span class="sp"></span><button class="sm ghost" type="button" data-a="tab" data-v="tasks">${esc(t('open'))}</button></div>`:''}</div>`:''}
+  ${dec.length?`<h3>${esc(t('briefDecided'))}</h3><div class="hist">${dec.map(c=>`<div><a href="#" data-a="open" data-id="${esc(c.id)}">${esc(ctitle(c))}</a><span class="sp"></span><span class="meta">${esc(c.closeReason||c.status)}</span></div>`).join('')}</div>`:''}
+  </div><div class="acts"><button type="button" class="ghost" data-a="tab" data-v="home" data-nav="1">${esc(t('back'))}</button><button type="button" data-a="briefPrint">🖨️ ${esc(t('print'))}</button></div>`;return h}
 function vResults(){const L=resList();let h=`<h2 class="sec" style="margin-top:0">${esc(t('resTitle'))}</h2><p class="meta">${esc(t('resHelp'))}</p>`;
   if(!L.length)return h+`<div class="empty">${esc(t('resNone'))}</div>`;
   h+=L.map(c=>`<div class="panel" data-rid="${esc(c.id)}"><h3 style="margin:0 0 4px">${esc(ctitle(c))}</h3><p class="meta">${c.caseNo?esc(c.caseNo)+' · ':''}${esc(c.court||'')} · ${c.nextDate<TODAY?'<b class="danger">':'<b>'}${fd(c.nextDate)}</b>${c.stage?' · '+esc(c.stage):''}</p>
@@ -933,17 +963,20 @@ async function excelTemplate(){try{const X=await XL();const H=['Client','Phone',
   const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Cases');X.utils.book_append_sheet(wb,ex,'Example (not imported)');await saveFile('MLA-Diary-import-template.xlsx',new Blob([X.write(wb,{bookType:'xlsx',type:'array'})]))}catch(e){toast('Could not load the file maker')}}
 
 /* ---------- phone calendar reminders (.ics) ---------- */
+const icsSig=(from=TODAY)=>{const str=cases.filter(c=>c.status==='Active'&&c.nextDate&&c.nextDate>=from).map(c=>c.id+c.nextDate).sort().join('|');let h=7;for(let k=0;k<str.length;k++)h=(h*31+str.charCodeAt(k))%1000000007;return 's'+h};
 function icsEsc(s){return String(s||'').replace(/[\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n')}
 async function exportIcs(){
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MLA Diary//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';let n=0;
   const ev=(uid,date,sum,desc,alarms)=>{const d=date.replace(/-/g,''),e=addDays(date,1).replace(/-/g,'');L.push('BEGIN:VEVENT','UID:'+uid+'@mla-diary','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+e,'SUMMARY:'+icsEsc(sum),'DESCRIPTION:'+icsEsc(desc));for(const a of alarms)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(sum),'TRIGGER:'+a,'END:VALARM');L.push('END:VEVENT');n++};
   for(const c of cases.filter(c=>c.status==='Active')){
-    if(c.nextDate&&c.nextDate>=TODAY)ev('h-'+c.id+'-'+c.nextDate,c.nextDate,'Hearing: '+ctitle(c),[cname(c),c.court,c.stage].filter(Boolean).join(' · '),['-PT4H','PT8H']);
+    if(c.nextDate&&c.nextDate>=TODAY)ev('h-'+c.id+'-'+c.nextDate,c.nextDate,'Hearing: '+ctitle(c),[cname(c),c.court,c.stage].filter(Boolean).join(' · '),['PT8H']);
     for(const x of c.deadlines||[])if(!x.done&&x.d&&x.d>=TODAY){const nd=+x.rem||2;ev('d-'+c.id+'-'+x.d+'-'+(x.label||'').replace(/\W/g,''),x.d,(x.label||t('deadline'))+': '+ctitle(c),[cname(c),c.court].filter(Boolean).join(' · '),['-P'+nd+'D','-PT4H'])}}
+  {const by={};for(const c of cases)if(c.status==='Active'&&c.nextDate&&c.nextDate>=TODAY)(by[c.nextDate]=by[c.nextDate]||[]).push(c);
+    for(const [d,l] of Object.entries(by)){const ct=new Set(l.map(c=>c.court||'?')).size;const sum='MLA: '+l.length+' case'+(l.length>1?'s':'')+', '+ct+' court'+(ct>1?'s':'');ev('day-'+d,d,sum,l.map(c=>ctitle(c)+(c.court?' — '+c.court:'')).join('\n'),['-PT5H'])}}
   L.push('END:VCALENDAR');if(!n){toast(t('noUpcoming'));return}
   const blob=new Blob([L.join('\r\n')],{type:'text/calendar'}),name='MLA-Diary-reminders-'+TODAY+'.ics';ICS={blob,name};
   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;if(!/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)||!('ontouchend' in document))a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},1000);
-  settings.icsAt=TODAY;persist();$('#icsN').textContent=n+' '+t('icsEvents');if(!$('#icsDlg').open)$('#icsDlg').showModal()}
+  settings.icsAt=TODAY;settings.icsSig=icsSig();persist();$('#icsN').textContent=n+' '+t('icsEvents');if(!$('#icsDlg').open)$('#icsDlg').showModal()}
 let ICS=null;
 
 /* ---------- voice typing ---------- */
@@ -1191,6 +1224,8 @@ document.addEventListener('submit',async e=>{
   catch(x){toast(CLOUD?cErr(x):'Could not change password')}
 });
 document.addEventListener('change',e=>{if(e.target.id==='autoLock'){settings.autoLock=+e.target.value;persist();bump()}if(e.target.id==='hideLock'){settings.hideLock=+e.target.value;persist()}});
+{let sx=0,sy=0,sc=null;document.addEventListener('touchstart',e=>{sc=e.target.closest&&e.target.closest('.tcard');if(sc&&!e.target.closest('input,button,a')){sx=e.touches[0].clientX;sy=e.touches[0].clientY}else sc=null},{passive:true});
+  document.addEventListener('touchend',e=>{if(!sc)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){const f=sc.querySelector('.tc-f');f.hidden=!f.hidden;const k=sc;k.style.transform='translateX('+(dx>0?6:-6)+'px)';setTimeout(()=>k.style.transform='',180)}sc=null},{passive:true})}
 $('#xlIn').addEventListener('change',e=>{const f=e.target.files[0];if(f)importExcel(f)});
 $('#hrIn').addEventListener('change',e=>{const f=e.target.files[0];if(f)importHearings(f)});
 document.addEventListener('change',e=>{const el=e.target;if(el.id==='impDupAlso'){IMPDUP=el.checked;const y=window.scrollY;render();window.scrollTo(0,y);return}if(!HIMPORT)return;if(el.dataset.hi!=null){const x=HIMPORT[+el.dataset.hi];if(x)x.on=el.checked;const b=document.querySelector('[data-a="runHear"]');if(b)b.textContent=t('hImpNow')+' ('+HIMPORT.filter(x=>x.on).length+')'}else if(el.dataset.hs!=null){const x=HIMPORT[+el.dataset.hs];if(x){x.id=el.value;hPrep(x);const y=window.scrollY;render();window.scrollTo(0,y)}}});
@@ -1235,6 +1270,11 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]'
   if(a==='hearTemplate')hearTemplate();
   if(a==='runHear')runHearings();
   if(a==='cancelHear'){HIMPORT=null;render()}
+  if(a==='briefPrint')window.print();
+  if(a==='tcOpen'){const f=el.closest('.tcard').querySelector('.tc-f');f.hidden=!f.hidden;if(!f.hidden)f.querySelector('input').focus()}
+  if(a==='tcChip'){const card=el.closest('.tcard');card.querySelector('[data-f="next"]').value=el.dataset.v;card.querySelectorAll('[data-a="tcChip"]').forEach(b=>b.classList.toggle('pri',b===el))}
+  if(a==='tcSave'){const c=byId(el.dataset.id),card=el.closest('.tcard');if(c&&card){const g=f=>(card.querySelector(`[data-f="${f}"]`)||{}).value||'';const order=g('order').trim(),next=g('next'),stage=g('stage').trim();
+    if(!order&&!next)toast(t('resEmpty'));else if(next&&next<(c.nextDate||TODAY))toast(t('hImpBadDate'));else applyRows([{id:c.id,d:c.nextDate||TODAY,next,r:{order,stage:stage!==(c.stage||'')?stage:(next?stage:'')}}])}}
   if(a==='hPick'){const x=HIMPORT&&HIMPORT[+el.dataset.i];if(x){x.id=el.dataset.id;hPrep(x);const y=window.scrollY;render();window.scrollTo(0,y)}}
   if(a==='xlTemplate')excelTemplate();
   if(a==='runImport')runImport();
