@@ -371,6 +371,7 @@ function vHome(){
   let h='';
   if(DRAFT)h+=`<div class="note">${esc(t('draftFound'))} <b>${esc(t('f_'+DRAFT.f))}</b> · <button class="sm pri" type="button" data-a="draftGo">${esc(t('continue'))}</button> <button class="sm ghost" type="button" data-a="draftDrop">${esc(t('discard'))}</button></div>`;
   h+=`<h2 class="sec" style="margin-top:0">${esc(WD[dd.getDay()])} · ${fd(TODAY)}</h2>`;
+  h+=`<button type="button" class="pri as-home" data-a="asOpen">${esc(t('asHomeBtn'))}</button>`;
   h+=`<div class="bar"><input id="gq" type="search" placeholder="${esc(t('searchAll'))}" value="${esc(ui.gq)}" autocomplete="off"></div>`;
   if(ui.gq.trim())return h+searchAll(ui.gq);
   const card=(n,l,v,al)=>`<button type="button" class="chip ${al?'alert':''}" data-a="tab" data-v="${v}" data-nav="1"><b>${esc(n)}</b><small>${esc(l)}</small></button>`;
@@ -1334,4 +1335,175 @@ function tabLock(steal){if(!navigator.locks||!navigator.locks.request)return Pro
     .catch(()=>{TABLOCK='lost';if(S.key)lock();else showLock()})})}
 grabHear();
 (async()=>{TABLOCK=await tabLock(false);if(CLOUD){try{await cInit()}catch(x){$('#lock').hidden=false;$('#lkErr').textContent=t('needOnline');return}}showLock()})();
+/* ---------- Assistant: find a client or case by name / phone / case no., then tap-button questions to update it. All on the phone, no AI, works offline ---------- */
+const AS={cid:null,step:'',d:{},expect:'',undo:null,mic:0};
+const asT=(k,o)=>{let s=t(k);for(const [a,b] of Object.entries(o||{}))s=s.split('{'+a+'}').join(b);return s};
+const asRs=n=>{const o=MASK;MASK=!!(settings.priv&&isAdmin);try{return rs(n)}finally{MASK=o}};
+const asD=d=>{const x=new Date(d+'T00:00');return WD[x.getDay()]+' '+x.getDate()+' '+MON[x.getMonth()]};
+const asB=(l,act,v,cls)=>`<button type="button" class="${cls||''}" data-as="${esc(act)}" data-v="${esc(v??'')}">${l}</button>`;
+const asL=(l,href,cls)=>href?`<a class="btn ${cls||''}" href="${esc(href)}" target="_blank" rel="noopener" data-as="ext">${l}</a>`:'';
+function asSay(html,btns){const log=$('#asLog');if(!log)return;log.querySelectorAll('.as-b').forEach(b=>b.classList.add('old'));
+  log.insertAdjacentHTML('beforeend',`<div class="as-m">${html}${btns?`<div class="as-b">${btns}</div>`:''}</div>`);setTimeout(()=>{log.scrollTop=log.scrollHeight},30)}
+function asMe(txt){const log=$('#asLog');if(!log)return;log.querySelectorAll('.as-b').forEach(b=>b.classList.add('old'));log.insertAdjacentHTML('beforeend',`<div class="as-m me">${esc(txt)}</div>`);log.scrollTop=log.scrollHeight}
+function asAsk(expect,ph){AS.expect=expect||'';const i=$('#asIn');if(!i)return;i.value='';i.placeholder=t(ph||'asFindPh');i.inputMode=expect==='amount'?'decimal':expect==='phone'?'tel':'text'}
+function asOpen(){AS.cid=null;AS.step='';AS.d={};AS.undo=null;$('#asLog').innerHTML='';$('#asDlg').showModal();asHome(true)}
+function asHome(first){AS.cid=null;AS.step='';AS.d={};const tl=cases.filter(c=>c.status==='Active'&&c.nextDate===TODAY).length,rl=resList().length;
+  asSay(`<p>${esc(t(first?'asHello':'asWhich'))}</p>`,(tl?asB('⚖️ '+esc(t('asToday'))+' ('+tl+')','list','today'):'')+(rl?asB('✍️ '+esc(t('asPend'))+' ('+rl+')','list','pend'):'')+asB('➕ '+esc(t('asNewCC')),'new','')+asB('✅ '+esc(t('asOffTask')),'task0',''));
+  asAsk('search','asFindPh');setTimeout(()=>{const i=$('#asIn');if(i&&matchMedia('(pointer:fine)').matches)i.focus()},60)}
+const asLo=s=>String(s||'').toLowerCase();
+const AS_UR={'ب':'b','پ':'p','ت':'t','ٹ':'t','ث':'s','ج':'j','چ':'ch','ح':'h','خ':'kh','د':'d','ڈ':'d','ذ':'z','ر':'r','ڑ':'r','ز':'z','ژ':'zh','س':'s','ش':'sh','ص':'s','ض':'z','ط':'t','ظ':'z','غ':'gh','ف':'f','ق':'q','ک':'k','ك':'k','گ':'g','ل':'l','م':'m','ن':'n','ں':'n','ہ':'h','ھ':'h','ه':'h','ۃ':'h','ة':'h'};
+/* sound skeleton: Urdu letters to Roman, vowels dropped, so "محمد", "Muhammad" and "Mohammad" all become "mhmd" */
+const asSk=s=>asLo(s).replace(/[؀-ۿ]/g,ch=>AS_UR[ch]||'').replace(/[^a-z0-9]/g,'').replace(/[aeiouywv]/g,'').replace(/(.)\1+/g,'$1');
+function asMatch(q){const raw=q.trim(),qd=dg(raw).replace(/^(0092|92|0)/,''),toks=asLo(raw).split(/[\s,]+/).filter(x=>x&&!['vs','v','the','case','of','ka','ki','ke','client'].includes(x));
+  const hit=(hay,tk)=>hay.includes(tk)||(asSk(tk).length>=(/[؀-ۿ]/.test(tk)?2:3)&&asSk(hay).includes(asSk(tk)));
+  const sc=c=>{const cl=cli(c.clientId);let s=0;
+    if(qd.length>=4&&/^[\d\s+\-()]+$/.test(raw)){if(dg(cl.phone).includes(qd))s+=10;if(dg(c.caseNo).startsWith(dg(raw))||dg(c.fir).startsWith(dg(raw)))s+=8;return s}
+    if(c.caseNo&&asLo(c.caseNo).replace(/\s/g,'')===asLo(raw).replace(/\s/g,''))return 20;
+    const hay=[ctitle(c),cl.name,c.caseNo,c.fir,c.opp,c.ps,(c.parties||[]).map(p=>p.name).join(' ')].map(asLo).join(' | ');
+    if(!toks.length||!toks.every(tk=>hit(hay,tk)))return 0;return 5+(toks.every(tk=>asLo(cl.name).includes(tk))?3:0)};
+  const cs=cases.map(c=>({c,s:sc(c)})).filter(o=>o.s>0).sort((a,b)=>(a.c.status==='Active'?0:1)-(b.c.status==='Active'?0:1)||b.s-a.s||(a.c.nextDate||'9').localeCompare(b.c.nextDate||'9')).map(o=>o.c);
+  const withCase=new Set(cs.map(c=>c.clientId));
+  const cl=clients.filter(c=>!withCase.has(c.id)&&(qd.length>=4&&/^[\d\s+\-()]+$/.test(raw)?dg(c.phone).includes(qd):toks.length&&toks.every(tk=>hit(asLo(c.name),tk))));
+  return {cs,cl}}
+const asLine=c=>`${esc(ctitle(c))} <small>${esc(cname(c)||'')}${c.caseNo?' · '+esc(c.caseNo):''} · ${c.nextDate?fd(c.nextDate):'—'}${c.status!=='Active'?' · '+esc(t('st_'+c.status)||c.status):''}</small>`;
+function asFind(q){const {cs,cl}=asMatch(q);
+  if(cs.length===1&&!cl.length)return asCase(cs[0].id);
+  if(!cs.length&&!cl.length){const isPh=dg(q).length>=7;AS.d={[isPh?'phone':'name']:q.trim()};
+    return asSay(`<p>${esc(asT('asNone',{q:q.trim()}))}</p>`,asB('➕ '+esc(t('asNewCC')),'new','keep')+asB('🔎 '+esc(t('asAgain')),'home',''))}
+  asSay(`<p>${esc(t(cs.length+cl.length>12?'asMany':'asPick'))}</p>`,cs.slice(0,12).map(c=>asB(asLine(c),'case',c.id,'as-row')).join('')+cl.slice(0,6).map(c=>asB(`👤 ${esc(c.name||t('untitledClient'))} <small>${esc(c.phone||'')} · ${esc(t('asNoCase'))}</small>`,'newFor',c.id,'as-row')).join(''))}
+function asCard(c){const cl=cli(c.clientId),last=(c.hearings||[]).slice(-1)[0],na=naOpen(c),b=isAdmin?bal(c.id):0;
+  const od=c.status==='Active'&&c.nextDate&&c.nextDate<TODAY;
+  return `<div class="as-card"><b>${esc(ctitle(c))}</b><small>${esc(cl.name||'')}${cl.phone?' · '+esc(cl.phone):''}</small>
+  <div>${c.court?'⚖️ '+esc(c.court):''}${c.judge?' · '+esc(c.judge):''}</div>
+  ${c.caseNo||c.fir?`<div class="meta">${c.caseNo?esc(t('caseNo'))+' '+esc(c.caseNo):''}${c.fir?' · FIR '+esc(c.fir)+(c.ps?' '+esc(c.ps):''):''}</div>`:''}
+  <div>📅 <b class="${od?'danger':''}">${c.nextDate?fd(c.nextDate):esc(t('asNoDate'))}</b>${c.stage?' · '+esc(c.stage):''}${c.status!=='Active'?' · <b>'+esc(c.status)+'</b>':''}</div>
+  ${last&&last.order?`<div class="meta">${esc(t('asLast'))} (${fd(last.d)}): ${esc(last.order)}</div>`:''}
+  ${na?`<div class="meta">➡️ ${esc(na.text)}${na.d?' · '+fd(na.d):''}</div>`:''}
+  ${b>0?`<div>💰 ${esc(t('asBal'))}: <b>${asRs(b)}</b></div>`:''}</div>`}
+function asCase(id,again){const c=byId(id);if(!c)return asHome();AS.cid=id;AS.step='';AS.d={};const due=c.status==='Active'&&c.nextDate&&c.nextDate<=TODAY;
+  asSay((again?'':asCard(c))+`<p>${esc(t(again?'asMore':'asWhat'))}</p>`,
+    asB('✍️ '+esc(t('asRes')),'res','',due?'pri':'')+asB('📅 '+esc(t('asMove')),'move','')+asB('🧭 '+esc(t('asStage')),'stage','')+
+    (isAdmin?asB('💰 '+esc(t('asFee')),'fee',''):'')+asB('💬 WhatsApp','wa','')+asB('✅ '+esc(t('asTask')),'task','')+
+    asB('📂 '+esc(t('asOpenCase')),'open','')+asB('✏️ '+esc(t('edit')),'edit','')+asB('🔎 '+esc(t('asOther')),'home','','ghost'));
+  asAsk('search','asFindPh')}
+const ENDS=['Decided','Compromise','Withdrawn'];
+function asDates(withNone){const o=[[1,'asTom'],[7,'w1'],[14,'w2'],[21,'asW3']].map(([n,k])=>{const d=nextCourt(TODAY,n);return asB(esc(t(k))+' <small>'+asD(d)+'</small>','date',d)}).join('')+
+  [[1,'m1'],[2,'asM2']].map(([n,k])=>{let d=TODAY;for(let i=0;i<n;i++)d=addMon(d);return asB(esc(t(k))+' <small>'+asD(d)+'</small>','date',d)}).join('');
+  return o+`<span class="as-pickd"><input type="date" min="${TODAY}" aria-label="${esc(t('asPickD'))}">${asB('OK','dateIn','','sm')}</span>`+(withNone?asB(esc(t('asNoNext')),'date','','ghost'):'')}
+function asNext(){const c=byId(AS.cid),d=AS.d;if(!c)return asHome();
+  if(AS.step==='res'){
+    if(d.order===undefined){asSay(`<p>${esc(asT('asHappened',{d:fd(d.hd)}))}</p>`,OUTCOMES.map(o=>asB(esc(o),'set',o)).join('')+asB('⌨️ '+esc(t('asTypeIt')),'focus',''));return asAsk('text','asOrderPh')}
+    if(ENDS.includes(d.order)&&d.status===undefined){d.status=d.order==='Withdrawn'?'Withdrawn':'Decided';d.next='';d.stage=c.stage||''}
+    if(d.next===undefined){asSay(`<p>${esc(t('asNextQ'))}</p>`,asDates(true));return asAsk('date','asDatePh')}
+    if(d.stage===undefined){asSay(`<p>${esc(t('asForQ'))}</p>`,(c.stage?asB(esc(t('asSame'))+': '+esc(c.stage),'set',c.stage,'pri'):'')+STAGES.filter(s=>s!==c.stage).map(s=>asB(esc(s),'set',s)).join('')+asB('⌨️ '+esc(t('asTypeIt')),'focus',''));return asAsk('text','asStagePh')}
+    return asConfirm([[t('asRes'),fd(d.hd)],[t('resOrder'),d.order],[t('resNext'),d.next?fd(d.next):'—'],[t('resFor'),d.stage||'—'],...(d.status?[[t('status'),d.status]]:[])])}
+  if(AS.step==='move'){if(d.next===undefined){asSay(`<p>${esc(asT('asMoveQ',{d:c.nextDate?fd(c.nextDate):'—'}))}</p>`,asDates(false));return asAsk('date','asDatePh')}
+    return asConfirm([[t('resNext'),fd(d.next)]])}
+  if(AS.step==='stage'){asSay(`<p>${esc(t('asForQ'))}</p>`,STAGES.filter(s=>s!==c.stage).map(s=>asB(esc(s),'set',s)).join('')+asB('⌨️ '+esc(t('asTypeIt')),'focus',''));return asAsk('text','asStagePh')}
+  if(AS.step==='fee'){if(!isAdmin)return asCase(c.id,1);
+    if(d.amt===undefined){const b=bal(c.id),ni=nextInst(c.id);const am=[...new Set([b,ni&&ni.due,5000,10000,20000,50000].filter(x=>x>0))].slice(0,6);
+      asSay(`<p>${esc(t('asFeeQ'))}${b>0?' <span class="meta">('+esc(t('asBal'))+' '+asRs(b)+')</span>':''}</p>`,am.map(x=>asB((x===b?esc(t('asFull'))+' ':'')+'Rs '+x.toLocaleString('en-PK'),'set',x)).join('')+asB('⌨️ '+esc(t('asTypeAmt')),'focus',''));return asAsk('amount','asAmtPh')}
+    if(!d.mode){asSay(`<p>${esc(t('asModeQ'))}</p>`,['Cash','Bank transfer','JazzCash','Easypaisa','Cheque'].map(m=>asB(esc(m),'set',m)).join(''));return asAsk('search','asFindPh')}
+    return asConfirm([[t('amount'),'Rs '+(+d.amt).toLocaleString('en-PK')],[t('mode'),d.mode],[t('date'),fd(TODAY)]])}
+  if(AS.step==='task')return asTaskNext()}
+function asConfirm(rows,warn){AS.d._ok=1;asSay(`<div class="as-card">${rows.map(([k,v])=>`<div><span class="meta">${esc(k)}:</span> <b>${esc(v)}</b></div>`).join('')}${warn?`<div class="danger">${warn}</div>`:''}</div><p>${esc(t('asOk'))}</p>`,asB('✓ '+esc(t('save')),'save','','pri')+asB(esc(t('asRedo')),'redo','')+asB(esc(t('cancel')),'back','','ghost'));asAsk('search','asFindPh')}
+function asTake(v,label){const d=AS.d,s=AS.step;asMe(label||v);
+  if(s==='res'){if(d.order===undefined)d.order=String(v);else if(d.next===undefined)d.next=v;else if(d.stage===undefined)d.stage=String(v)}
+  else if(s==='move')d.next=v;
+  else if(s==='stage'){d.stage=String(v);return asSave()}
+  else if(s==='fee'){if(d.amt===undefined){d.amt=num(v);if(!d.amt){asSay(`<p>${esc(t('asAmtBad'))}</p>`);d.amt=undefined;return asAsk('amount','asAmtPh')}}else d.mode=v}
+  else if(s==='task')return asTaskTake(v);
+  else if(s==='new')return asNewTake(v);
+  else if(s==='phone'){return asSavePhone(v)}
+  asNext()}
+async function asDone(msg,before,coll,id){AS.undo=async()=>{await put(coll,id,before);render()};undoable(msg,AS.undo);render()}
+async function asSave(){const c=byId(AS.cid),d=AS.d;if(AS.step==='new')return asNewSave();if(AS.step==='task')return asTaskSave();if(!c)return asHome();
+  const before=strip(c),x=strip(c);let msg=t('saved'),tell=false;
+  if(AS.step==='res'){x.hearings=[...(x.hearings||[]),{d:d.hd,note:'',order:d.order||'',next:d.next||''}];x.nextDate=d.next||'';if(d.stage)x.stage=d.stage;
+    if(d.status){x.status=d.status;if(!x.closeReason){x.closeReason=d.status==='Withdrawn'?'Withdrawn':d.order==='Compromise'?'Compromised':'';x.closeDate=d.hd}}
+    msg=d.next?t('nextDate')+': '+fd(d.next):t('saved');tell=!!d.next}
+  else if(AS.step==='move'){x.nextDate=d.next;msg=t('nextDate')+': '+fd(d.next);tell=true}
+  else if(AS.step==='stage'){x.stage=d.stage;msg=t('resFor')+': '+d.stage}
+  else if(AS.step==='fee'){if(!isAdmin)return;const fz=strip(F(c.id)),item={d:TODAY,amt:+d.amt,note:t('asVia'),mode:d.mode,rno:nextRno(TODAY.slice(0,4)),at:new Date().toISOString()};fz.payments=[...(fz.payments||[]),item];item.snap={owed:fzOwed(fz),paid:fzPaid(fz)};
+    const fb=fees[c.id]?strip(F(c.id)):null;if(!(await put('fees',c.id,fz)))return asSay(`<p class="danger">${esc(t('asFail'))}</p>`);
+    AS.undo=async()=>{if(fb)await put('fees',c.id,fb);else{const z=strip(F(c.id));z.payments=(z.payments||[]).filter(p=>p.rno!==item.rno);await put('fees',c.id,z)}render()};undoable(rs(item.amt)+' · '+item.rno,AS.undo);render();
+    const idx=fz.payments.length-1;asSay(`<p>✓ ${esc(t('asSaved'))} <b>${asRs(item.amt)}</b> · ${esc(item.rno)}</p>`,`<button type="button" class="pri" data-a="receipt" data-how="print" data-id="${esc(c.id)}" data-i="${idx}">🧾 ${esc(t('print'))}</button><button type="button" data-a="receipt" data-how="wa" data-id="${esc(c.id)}" data-i="${idx}">💬 ${esc(t('waPdf'))}</button>`+asB('↩ '+esc(t('undo')),'undo','','ghost')+asB(esc(t('asMoreBtn')),'menu','')+asB('🔎 '+esc(t('asOther')),'home','','ghost'));AS.step='';AS.d={};return}
+  if(!(await put('cases',c.id,x)))return asSay(`<p class="danger">${esc(t('asFail'))}</p>`);
+  await asDone(msg,before,'cases',c.id);const nc=byId(c.id)||{...c,...x};const w=tell&&nc.nextDate?waHear(nc):'';
+  asSay(`<p>✓ ${esc(t('asSaved'))} ${esc(msg)}</p>${tell&&!w?`<p class="meta">${esc(t('asNoPhone'))}</p>`:''}`,(w?asL('💬 '+esc(t('asTell')),w,'pri'):'')+(tell&&!w?asB('📞 '+esc(t('asAddPhone')),'phone',''):'')+asB('↩ '+esc(t('undo')),'undo','','ghost')+asB(esc(t('asMoreBtn')),'menu','')+asB('🔎 '+esc(t('asOther')),'home','','ghost'));AS.step='';AS.d={}}
+function asSavePhone(v){const c=byId(AS.cid);if(!c||!c.clientId)return asHome();const cl=cli(c.clientId);if(dg(v).length<10){asSay(`<p>${esc(t('asPhBad'))}</p>`);return asAsk('phone','asPhonePh')}
+  put('clients',c.clientId,{...strip(cl),phone:v.trim()}).then(ok=>{AS.step='';if(!ok)return;render();const w=waHear(byId(AS.cid)||c);asSay(`<p>✓ ${esc(t('asSaved'))}</p>`,(w?asL('💬 '+esc(t('asTell')),w,'pri'):'')+asB(esc(t('asMoreBtn')),'menu',''))})}
+/* office task */
+function asTaskNext(){const d=AS.d;
+  if(!d.type){asSay(`<p>${esc(t('asTaskQ'))}</p>`,OTYPES.map(o=>asB(esc(o),'set',o)).join(''));return asAsk('text','asTaskPh')}
+  if(d.type==='Other'&&!d.text){asSay(`<p>${esc(t('asTaskTxt'))}</p>`);return asAsk('text','asTaskPh')}
+  if(!d.who){asSay(`<p>${esc(t('asWhoQ'))}</p>`,WHO.map(w=>asB(esc(whoL(w)),'set',w)).join(''));return asAsk('search','asFindPh')}
+  if(d.d===undefined){asSay(`<p>${esc(t('asWhenQ'))}</p>`,[[0,'asTdy'],[1,'asTom'],[3,'asD3'],[7,'w1']].map(([n,k])=>{const x=n?nextCourt(TODAY,n):TODAY;return asB(esc(t(k))+' <small>'+asD(x)+'</small>','set',x)}).join('')+`<span class="as-pickd"><input type="date" min="${TODAY}">${asB('OK','dateIn','','sm')}</span>`);return asAsk('date','asDatePh')}
+  const c=byId(AS.cid);asConfirm([[t('asTask'),d.type+(d.text?' — '+d.text:'')],[t('asWhoL'),whoL(d.who)],[t('dueDate'),d.d?fd(d.d):'—'],...(c?[[t('asCaseL'),ctitle(c)]]:[])])}
+function asTaskTake(v){const d=AS.d;if(!d.type){if(OTYPES.includes(v))d.type=v;else{d.type='Other';d.text=String(v)}}else if(d.type==='Other'&&!d.text)d.text=String(v);else if(!d.who)d.who=v;else if(d.d===undefined)d.d=v;asTaskNext()}
+async function asTaskSave(){const d=AS.d,x={id:'o'+newId(),type:d.type,text:d.text||'',who:d.who,d:d.d||'',cid:AS.cid||'',done:false,by:who_(),at:new Date().toISOString()};
+  await setList('tasks',[...otasks(),x]);if(x.cid)audit('cases',x.cid,'Task added: '+x.type+(x.text?' — '+x.text:''));await persist();render();
+  AS.undo=async()=>{await setList('tasks',otasks().filter(z=>z.id!==x.id));await persist();render()};undoable(t('saved'),AS.undo);
+  asSay(`<p>✓ ${esc(t('asSaved'))} ${esc(x.type)} · ${esc(whoL(x.who))}${x.d?' · '+fd(x.d):''}</p>`,asB('↩ '+esc(t('undo')),'undo','','ghost')+(AS.cid?asB(esc(t('asMoreBtn')),'menu',''):'')+asB('🔎 '+esc(t('asOther')),'home','','ghost'));AS.step='';AS.d={}}
+/* new client + case */
+const asCourts=()=>{const m={};for(const c of cases)if(c.court)m[c.court]=(m[c.court]||0)+1;return Object.keys(m).sort((a,b)=>m[b]-m[a]).slice(0,8)};
+function asNewNext(){const d=AS.d;
+  if(!d.name){asSay(`<p>${esc(t('asNameQ'))}</p>`);return asAsk('text','asNamePh')}
+  if(d.phone===undefined){asSay(`<p>${esc(asT('asPhoneQ',{n:d.name}))}</p>`,asB(esc(t('asSkip')),'set','','ghost'));return asAsk('phone','asPhonePh')}
+  if(d.title===undefined){asSay(`<p>${esc(t('asTitleQ'))}</p>`,asB(esc(d.name)+' vs The State','set',d.name+' vs The State')+asB(esc(t('asSkip')),'set','','ghost'));return asAsk('text','asTitlePh')}
+  if(!d.type){asSay(`<p>${esc(t('asTypeQ'))}</p>`,TYPES.map(o=>asB(esc(o),'set',o)).join(''));return asAsk('search','asFindPh')}
+  if(d.court===undefined){asSay(`<p>${esc(t('asCourtQ'))}</p>`,asCourts().map(o=>asB(esc(o),'set',o)).join('')+asB(esc(t('asSkip')),'set','','ghost'));return asAsk('text','asCourtPh')}
+  if(d.next===undefined){asSay(`<p>${esc(t('asNextQ'))}</p>`,asDates(true));return asAsk('date','asDatePh')}
+  if(d.stage===undefined){asSay(`<p>${esc(t('asForQ'))}</p>`,STAGES.map(s=>asB(esc(s),'set',s)).join('')+asB(esc(t('asSkip')),'set','','ghost'));return asAsk('text','asStagePh')}
+  if(isAdmin&&d.fee===undefined){asSay(`<p>${esc(t('asAgreedQ'))}</p>`,[25000,50000,100000,150000].map(x=>asB('Rs '+x.toLocaleString('en-PK'),'set',x)).join('')+asB(esc(t('asSkip')),'set','','ghost'));return asAsk('amount','asAmtPh')}
+  const opp=(String(d.title||'').split(/\s+(?:vs\.?|v\.?|versus)\s+/i)[1]||'').trim();d.opp=opp&&!/^the state$/i.test(opp)?opp:'';
+  const cf=conflicts(d.name,d.opp,'');
+  asConfirm([[t('client'),d.name],[t('phone'),d.phone||'—'],[t('asCaseL'),d.title||d.name],[t('type'),d.type],[t('court'),d.court||'—'],[t('nextDate'),d.next?fd(d.next):'—'],[t('stage'),d.stage||'—'],...(isAdmin&&d.fee?[[t('asAgreed'),asRs(d.fee)]]:[])],cf.length?'⚠️ '+esc(t('conflict'))+': '+cf.map(esc).join(' · '):'')}
+function asNewTake(v){const d=AS.d;
+  if(!d.name)d.name=String(v).trim();else if(d.phone===undefined){if(v&&dg(v).length<10){asSay(`<p>${esc(t('asPhBad'))}</p>`);return asAsk('phone','asPhonePh')}d.phone=String(v).trim()}
+  else if(d.title===undefined)d.title=String(v).trim();else if(!d.type)d.type=v;else if(d.court===undefined)d.court=String(v).trim();
+  else if(d.next===undefined)d.next=v;else if(d.stage===undefined)d.stage=String(v);else if(d.fee===undefined)d.fee=num(v);
+  asNewNext()}
+async function asNewSave(){const d=AS.d;const cid=d.clientId||await findOrMakeClient(d.name,d.phone||'');if(!cid)return asSay(`<p class="danger">${esc(t('asFail'))}</p>`);
+  const id=newId();const x={title:d.title||d.name,opp:d.opp||'',caseNo:'',court:d.court||'',judge:'',type:d.type||'',status:'Active',nextDate:d.next||'',stage:d.stage||'',notes:'',hearings:[],docs:[],deadlines:[],created:new Date().toISOString(),clientId:cid};
+  if(!(await put('cases',id,x)))return asSay(`<p class="danger">${esc(t('asFail'))}</p>`);if(isAdmin&&d.fee)await put('fees',id,{fee:+d.fee});
+  render();AS.cid=id;AS.step='';AS.d={};const w=x.nextDate?waHear(byId(id)||{...x,id}):'';
+  asSay(`<p>✓ ${esc(t('asCaseMade'))}</p>`,asB('✏️ '+esc(t('asMoreDet')),'edit','','pri')+(w?asL('💬 '+esc(t('asTell')),w):'')+asB(esc(t('asMoreBtn')),'menu','')+asB('🔎 '+esc(t('asOther')),'home','','ghost'))}
+function asSend(){const i=$('#asIn');const v=(i.value||'').trim();if(!v)return;i.value='';
+  if(AS.expect==='text'||AS.expect==='amount'||AS.expect==='phone'){if(AS.step==='res'||AS.step==='stage'||AS.step==='fee'||AS.step==='task'||AS.step==='new'||AS.step==='phone')return asTake(v)}
+  if(AS.expect==='date'){const m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);if(m){let y=m[3]?+m[3]:+TODAY.slice(0,4);if(y<100)y+=2000;let dd=y+'-'+pad(+m[2])+'-'+pad(+m[1]);if(!m[3]&&dd<TODAY)dd=(y+1)+dd.slice(4);if(!isNaN(new Date(dd+'T00:00'))&&+m[2]<=12&&+m[1]<=31){if(dd<(AS.step==='res'?AS.d.hd:TODAY)){toast(t('hImpBadDate'));return}return asTake(dd,fd(dd))}}}
+  asMe(v);asFind(v)}
+async function asClick(el){const a=el.dataset.as,v=el.dataset.v;if(a==='ext')return;
+  if(el.closest('.as-b.old')&&!['undo','ext'].includes(a)){toast(t('asOldBtn'));return}
+  const lab=el.textContent.trim();
+  switch(a){
+  case 'home':asMe(lab);asHome();break;
+  case 'list':{asMe(lab);const l=v==='today'?cases.filter(c=>c.status==='Active'&&c.nextDate===TODAY).sort((x,y)=>(x.court||'').localeCompare(y.court||'')):resList();asSay(`<p>${esc(t('asPick'))}</p>`,l.slice(0,30).map(c=>asB(asLine(c),'case',c.id,'as-row')).join(''));break}
+  case 'case':asMe(byId(v)?ctitle(byId(v)):lab);asCase(v);break;
+  case 'menu':asMe(lab);if(byId(AS.cid))asCase(AS.cid,1);else asHome();break;
+  case 'res':{const c=byId(AS.cid);if(!c)break;asMe(lab);AS.step='res';AS.d={hd:c.nextDate&&c.nextDate<=TODAY?c.nextDate:TODAY};asNext();break}
+  case 'move':case 'stage':case 'fee':asMe(lab);AS.step=a;AS.d={};asNext();break;
+  case 'task':asMe(lab);AS.step='task';AS.d={};asTaskNext();break;
+  case 'task0':asMe(lab);AS.cid=null;AS.step='task';AS.d={};asTaskNext();break;
+  case 'new':asMe(lab);AS.step='new';AS.cid=null;AS.d=v==='keep'?AS.d:{};asNewNext();break;
+  case 'newFor':{const cl=clients.find(x=>x.id===v);if(!cl)break;asMe(lab);AS.step='new';AS.cid=null;AS.d={name:cl.name||'',phone:cl.phone||'',clientId:cl.id};asNewNext();break}
+  case 'wa':{const c=byId(AS.cid);if(!c)break;asMe(lab);const ph=cphone(c);if(!ph){AS.step='phone';asSay(`<p>${esc(t('asNoPhone'))}</p>`,asB(esc(t('cancel')),'menu','','ghost'));return asAsk('phone','asPhonePh')}
+    const fr=isAdmin&&c.clientId?feeRemLink(c.clientId):'';asSay(`<p>${esc(t('asWaQ'))}</p>`,(c.nextDate&&c.nextDate>=TODAY?asL('📅 '+esc(t('asWaDate')),waHear(c),'pri'):'')+(fr?asL('💰 '+esc(t('asWaFee')),fr):'')+asL('💬 '+esc(t('asWaChat')),waLink(ph,''))+asL('📞 '+esc(t('call')),'tel:'+dg(ph))+asB(esc(t('asMoreBtn')),'menu','','ghost'));break}
+  case 'phone':asMe(lab);AS.step='phone';asSay(`<p>${esc(t('asPhonePh'))}</p>`);asAsk('phone','asPhonePh');break;
+  case 'open':{const id=AS.cid;$('#asDlg').close();if(byId(id))detail(id);break}
+  case 'edit':{const id=AS.cid;$('#asDlg').close();if(byId(id))openCase(byId(id));break}
+  case 'set':asTake(v,lab);break;
+  case 'date':asTake(v,v?lab:t('asNoNext'));break;
+  case 'dateIn':{const inp=el.parentElement.querySelector('input[type=date]');if(!inp||!inp.value){if(inp){try{inp.showPicker()}catch(x){inp.focus()}}break}if(AS.step==='res'&&inp.value<AS.d.hd){toast(t('hImpBadDate'));break}asTake(inp.value,fd(inp.value));break}
+  case 'focus':{const i=$('#asIn');i.focus();break}
+  case 'save':asMe(lab);await asSave();break;
+  case 'redo':{asMe(lab);const s=AS.step;const keep=s==='res'?{hd:AS.d.hd}:s==='new'?{}:{};AS.d=keep;if(s==='new')asNewNext();else if(s==='task')asTaskNext();else asNext();break}
+  case 'back':asMe(lab);AS.step='';AS.d={};if(byId(AS.cid))asCase(AS.cid,1);else asHome();break;
+  case 'undo':{const fn=AS.undo;AS.undo=null;UNDO=null;$('#undoBar').hidden=true;if(fn){await fn();asSay(`<p>↩ ${esc(t('undone'))}</p>`,byId(AS.cid)?asB(esc(t('asMoreBtn')),'menu',''):asB('🔎 '+esc(t('asOther')),'home',''))}else toast(t('asUndoGone'));break}
+  }}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-as]');if(el&&el.closest('#asDlg')){e.preventDefault&&el.tagName!=='A'&&e.preventDefault();asClick(el);return}
+  const o=e.target.closest('[data-a="asOpen"]');if(o&&S.key)asOpen()});
+$('#asForm').addEventListener('submit',e=>{e.preventDefault();asSend()});
+$('#asIn').addEventListener('input',()=>{if(AS.mic){AS.mic=0;setTimeout(asSend,250)}});
+$('#asMic').addEventListener('click',e=>{const i=$('#asIn');AS.mic=0;if(!REC&&(window.SpeechRecognition||window.webkitSpeechRecognition)){i.value='';AS.mic=1}voice(i,e.currentTarget)});
 }
