@@ -311,14 +311,14 @@ function todayCards(tl){const g={};for(const c of tl)(g[c.court||'—']=g[c.cour
     <div class="tc-f" hidden><label>${esc(t('resOrder'))}<input type="text" data-f="order" autocomplete="off"></label>
       <div class="tc-chips">${[[7,'w1'],[14,'w2']].map(([n,k])=>`<button type="button" class="sm" data-a="tcChip" data-v="${nextCourt(TODAY,n)}">${esc(t(k))}</button>`).join('')}<button type="button" class="sm" data-a="tcChip" data-v="${addMon(TODAY)}">${esc(t('m1'))}</button><input type="date" data-f="next" aria-label="${esc(t('resNext'))}"></div>
       <label>${esc(t('resFor'))}<input type="text" data-f="stage" value="${esc(c.stage||'')}" autocomplete="off"></label>
-      <div class="acts"><button class="pri" type="button" data-a="tcSave" data-id="${esc(c.id)}">${esc(t('resSave'))}</button><button type="button" class="ghost" data-a="open" data-id="${esc(c.id)}">${esc(t('details'))}</button>${w?`<a class="btn ghost" href="${esc(w)}" target="_blank" rel="noopener">💬</a>`:''}</div></div></div>`}).join('')).join('')}
+      <div class="acts"><button class="pri" type="button" data-a="tcSave" data-id="${esc(c.id)}">${esc(t('resSave'))}</button><button type="button" class="ghost" data-a="open" data-id="${esc(c.id)}">${esc(t('details'))}</button><button type="button" class="ghost" data-a="editCase" data-id="${esc(c.id)}">✏️ ${esc(t('edit'))}</button>${w?`<a class="btn ghost" href="${esc(w)}" target="_blank" rel="noopener">💬</a>`:''}</div></div></div>`}).join('')).join('')}
 function rowHTML(c,pre){
   const b=isAdmin?bal(c.id):0,w=waHear(c);
   const na=naOpen(c);
   return `<div class="row"><div class="main" data-a="open" data-id="${esc(c.id)}"><h3>${esc(ctitle(c))}</h3>
   <div class="meta">${pre?esc(pre)+' · ':''}${esc(cname(c))}${c.court?' · '+esc(c.court):''}${c.caseNo?' · '+esc(c.caseNo):''}</div>${na?`<div class="meta" style="color:var(--gold2)">➜ ${esc(na.text)}${na.d?' · '+fd(na.d):''}</div>`:''}
   <div class="tags">${c.stage?`<span class="tag">${esc(c.stage)}</span>`:''}${c.type?`<span class="tag">${esc(c.type)}</span>`:''}${isAdmin&&owed(c.id)?(b?`<span class="tag due">${esc(t('balance'))} ${rs(b)}</span>`:`<span class="tag paid">${esc(t('balance'))} 0</span>`):''}</div></div>
-  <div class="acts"><button class="sm" type="button" data-a="hear" data-id="${esc(c.id)}">${esc(t('update'))}</button>${isAdmin?`<button class="sm" type="button" data-a="pay" data-id="${esc(c.id)}">${esc(t('addFee'))}</button>`:''}${w?`<a class="btn sm ghost" href="${esc(w)}" target="_blank" rel="noopener">${esc(t('whatsapp'))}</a>`:''}</div></div>`;
+  <div class="acts"><button class="sm" type="button" data-a="hear" data-id="${esc(c.id)}">${esc(t('update'))}</button><button class="sm ghost" type="button" data-a="editCase" data-id="${esc(c.id)}">✏️ ${esc(t('edit'))}</button>${isAdmin?`<button class="sm" type="button" data-a="pay" data-id="${esc(c.id)}">${esc(t('addFee'))}</button>`:''}${w?`<a class="btn sm ghost" href="${esc(w)}" target="_blank" rel="noopener">${esc(t('whatsapp'))}</a>`:''}</div></div>`;
 }
 const chip=(v,l,alert)=>`<div class="chip ${alert?'alert':''}"><b>${esc(v)}</b><small>${esc(l)}</small></div>`;
 const bars=(list,fmt)=>{const m=Math.max(1,...list.map(x=>x[1]));return list.length?`<div class="bars">${list.map(([l,v])=>`<div class="br"><span title="${esc(l)}">${esc(l)}</span><div class="tr"><div style="width:${(v/m*100).toFixed(1)}%"></div></div><b>${esc(fmt?fmt(v):v)}</b></div>`).join('')}</div>`:`<div class="meta">—</div>`};
@@ -431,7 +431,7 @@ function vCases(){
   const opts=[...ST,...(isAdmin?['Fee due']:[]),'All'];
   let h=`<div class="bar"><input id="q" type="search" placeholder="${esc(t('search'))}" value="${esc(ui.q)}"><select id="f">${opts.map(o=>`<option value="${o}" ${o===f?'selected':''}>${esc(o==='All'?t('all'):o==='Fee due'?t('feeDue'):stL(o))}</option>`).join('')}</select><button type="button" class="sm" data-a="backup">${esc(t('backup'))}</button></div>`;
   if(!list.length)return h+`<div class="empty">${esc(t('noMatch'))}</div>`;
-  return h+`<table class="stack"><thead><tr><th>${esc(t('title'))}</th><th>${esc(t('client'))}</th><th>${esc(t('court'))}</th><th>${esc(t('nextDate'))}</th><th>${esc(t('status'))}</th>${isAdmin?`<th class="n">${esc(t('balance'))}</th>`:''}</tr></thead><tbody>${list.map(c=>`<tr data-a="open" data-id="${esc(c.id)}"><td><b>${esc(ctitle(c))}</b>${c.caseNo||c.fir?`<div class="meta">${esc([c.caseNo,c.fir?'FIR '+c.fir:''].filter(Boolean).join(' · '))}</div>`:''}</td><td>${esc(cname(c))}</td><td>${esc(c.court)}</td><td style="white-space:nowrap">${fd(c.nextDate)}</td><td>${esc(stL(c.status))}</td>${isAdmin?`<td class="n">${owed(c.id)?rs(bal(c.id)):''}</td>`:''}</tr>`).join('')}</tbody></table>`;
+  return h+`<table class="stack"><thead><tr><th>${esc(t('title'))}</th><th>${esc(t('client'))}</th><th>${esc(t('court'))}</th><th>${esc(t('nextDate'))}</th><th>${esc(t('status'))}</th>${isAdmin?`<th class="n">${esc(t('balance'))}</th>`:''}<th></th></tr></thead><tbody>${list.map(c=>`<tr data-a="open" data-id="${esc(c.id)}"><td><b>${esc(ctitle(c))}</b>${c.caseNo||c.fir?`<div class="meta">${esc([c.caseNo,c.fir?'FIR '+c.fir:''].filter(Boolean).join(' · '))}</div>`:''}</td><td>${esc(cname(c))}</td><td>${esc(c.court)}</td><td style="white-space:nowrap">${fd(c.nextDate)}</td><td>${esc(stL(c.status))}</td>${isAdmin?`<td class="n">${owed(c.id)?rs(bal(c.id)):''}</td>`:''}<td><button class="sm ghost" type="button" data-a="editCase" data-id="${esc(c.id)}" aria-label="${esc(t('edit'))}">✏️</button></td></tr>`).join('')}</tbody></table>`;
 }
 function enqReport(){const en=clients.filter(c=>c.src&&c.enqD);if(!en.length)return '';
   const m0=TODAY.slice(0,7),d=new Date(TODAY+'T00:00');d.setDate(1);d.setMonth(d.getMonth()-1);const m1=iso(d).slice(0,7);
@@ -948,6 +948,19 @@ function vBrief(){const a=addDays(TODAY,-7),z=addDays(TODAY,7),inW=d=>d&&d>a&&d<
   ${stale||ot?`<h3>${esc(t('needAttention'))}</h3><div class="hist">${stale?`<div class="x">${stale} · ${esc(t('briefStale'))}<span class="sp"></span><button class="sm" type="button" data-a="tab" data-v="results">${esc(t('resBtn'))}</button></div>`:''}${ot?`<div>${ot} · ${esc(t('otTitle'))}<span class="sp"></span><button class="sm ghost" type="button" data-a="tab" data-v="tasks">${esc(t('open'))}</button></div>`:''}</div>`:''}
   ${dec.length?`<h3>${esc(t('briefDecided'))}</h3><div class="hist">${dec.map(c=>`<div><a href="#" data-a="open" data-id="${esc(c.id)}">${esc(ctitle(c))}</a><span class="sp"></span><span class="meta">${esc(c.closeReason||c.status)}</span></div>`).join('')}</div>`:''}
   </div><div class="acts"><button type="button" class="ghost" data-a="tab" data-v="home" data-nav="1">${esc(t('back'))}</button><button type="button" data-a="briefPrint">🖨️ ${esc(t('print'))}</button></div>`;return h}
+const BULKF=[['judge','judge'],['court','court'],['oppCounsel','oppCounsel'],['assocCounsel','assocCounsel'],['stage','stage'],['ps','ps']];
+function bulkPanel(){const f=ui.bkF||'judge';const m={};for(const c of cases){const v=(c[f]||'').trim();if(v)m[v]=(m[v]||0)+1}
+  const vals=Object.keys(m).sort((a,b)=>a.localeCompare(b));
+  return `<div class="panel" id="bulkPanel"><h3>✏️ ${esc(t('bulkT'))}</h3><p class="meta">${esc(t('bulkHelp'))}</p>
+  <div class="tc-chips">${BULKF.map(([k,l])=>`<button type="button" class="sm${k===f?' pri':''}" data-a="bkField" data-v="${k}">${esc(t(l))}</button>`).join('')}</div>
+  <div class="hist">${vals.length?vals.map((v,i)=>ui.bkI===i&&ui.bkV===v?`<div style="display:block"><input type="text" id="bkNew" value="${esc(v)}" autocomplete="off"><div class="acts"><button class="pri sm" type="button" data-a="bkSave">${esc(t('bulkSave'))} (${m[v]})</button><button class="sm ghost" type="button" data-a="bkCancel">${esc(t('cancel'))}</button></div></div>`:`<div><b>${esc(v)}</b> <span class="meta">· ${m[v]} ${esc(t('cases_n'))}</span><span class="sp"></span><button class="sm" type="button" data-a="bkEdit" data-i="${i}" data-v="${esc(v)}">✏️ ${esc(t('edit'))}</button></div>`).join(''):`<div class="meta">—</div>`}</div></div>`}
+async function bulkSave(){const f=ui.bkF||'judge',old=ui.bkV,el=document.getElementById('bkNew');const nv=(el&&el.value||'').trim();ui.bkI=null;ui.bkV=null;
+  if(!old||nv===old){render();return}const list=cases.filter(c=>(c[f]||'').trim()===old);if(!list.length){render();return}
+  if(!nv&&!confirm(t('bulkClear')))return render();
+  toast(t('working'));const befores=[];for(const c of list){const b=clone(c);if(await put('cases',c.id,{...strip(c),[f]:nv}))befores.push(b)}
+  if((f==='judge'||f==='court')&&isAdmin){const dir=courtsDir();if(dir.some(z=>(f==='judge'?z.judge:z.name)===old)){await setList('courts',dir.map(z=>f==='judge'&&z.judge===old?{...z,judge:nv}:f==='court'&&z.name===old?{...z,name:nv}:z));await persist()}}
+  audit('cases','-','Renamed '+f+' in '+befores.length+' case(s)');
+  render();undoable(t('bulkDone')+': '+befores.length,async()=>{for(const b of befores)await put('cases',b.id,strip(b))})}
 function vResults(){const L=resList();let h=`<h2 class="sec" style="margin-top:0">${esc(t('resTitle'))}</h2><p class="meta">${esc(t('resHelp'))}</p>`;
   if(!L.length)return h+`<div class="empty">${esc(t('resNone'))}</div>`;
   h+=L.map(c=>`<div class="panel" data-rid="${esc(c.id)}"><h3 style="margin:0 0 4px">${esc(ctitle(c))}</h3><p class="meta">${c.caseNo?esc(c.caseNo)+' · ':''}${esc(c.court||'')} · ${c.nextDate<TODAY?'<b class="danger">':'<b>'}${fd(c.nextDate)}</b>${c.stage?' · '+esc(c.stage):''}</p>
@@ -1040,6 +1053,7 @@ function vSettings(){
   h+=gPanel();
   h+=`<div class="panel"><h3>${esc(t('reminders'))}</h3><p class="meta">${esc(t('icsHelp'))}</p><p class="meta">${esc(t('lastIcs'))}: <b>${settings.icsAt?fd(settings.icsAt):esc(t('never'))}</b></p><button class="pri" type="button" data-a="ics">${esc(t('icsBtn'))}</button></div>`;
   h+=hImpPanel();
+  h+=bulkPanel();
   h+=`<div class="panel"><h3>${esc(t('importExcel'))}</h3><p class="meta">${esc(t('importHelp'))}</p>`+(IMPORT?`<div class="note">${esc(t('importFound'))}: <b>${IMPORT.length}</b> · ${esc(t('impNew'))}: <b>${IMPORT.filter(r=>!r._dup).length}</b> — ${IMPORT.filter(r=>!r._dup).slice(0,3).map(r=>esc(r.title||r.client)).join(', ')}${IMPORT.filter(r=>!r._dup).length>3?'…':''}</div>${IMPORT.some(r=>r._dup)?`<div class="note"><b class="danger">${esc(t('impDupN'))}: ${IMPORT.filter(r=>r._dup).length}</b> — ${esc(t('impDupSkip'))}<div class="hist">${IMPORT.filter(r=>r._dup).map(r=>`<div>${esc(r.title||r.client)} <span class="sp"></span><a href="#" data-a="open" data-id="${esc(r._dup)}">${esc(t('impSee'))}</a></div>`).join('')}</div><label class="chk"><input type="checkbox" id="impDupAlso" ${IMPDUP?'checked':''}> ${esc(t('impDupAlso'))}</label></div>`:''}<div class="acts"><button class="pri" type="button" data-a="runImport">${esc(t('importNow'))} (${IMPORT.filter(r=>IMPDUP||!r._dup).length})</button><button type="button" class="ghost" data-a="cancelImport">${esc(t('cancel'))}</button></div>`:`<div class="acts"><button type="button" data-a="pickExcel">${esc(t('importExcel'))}</button><button type="button" class="ghost" data-a="xlTemplate">${esc(t('template'))}</button></div>`)+`</div>`;
   h+=`<div class="panel"><h3>${esc(t('backupEnc'))}</h3><p class="meta">${esc(t('backupHelp'))}</p><p>${esc(t('lastBackup'))}: <b>${settings.lastBackup?fd(settings.lastBackup):esc(t('never'))}</b> · <span class="meta">${esc(t('backupMail'))}: ${esc(settings.backupMail||BKMAIL)}</span></p>
   <div class="acts"><button class="pri" type="button" data-a="encBackup">${esc(t('backupNow'))}</button><button type="button" data-a="restoreStart">${esc(CLOUD?t('importBackup'):t('restore'))}</button><button type="button" data-a="backup">${esc(t('exportExcel'))}</button></div>
@@ -1271,6 +1285,10 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]'
   if(a==='runHear')runHearings();
   if(a==='cancelHear'){HIMPORT=null;render()}
   if(a==='briefPrint')window.print();
+  if(a==='bkField'){ui.bkF=el.dataset.v;ui.bkI=null;ui.bkV=null;const y=window.scrollY;render();window.scrollTo(0,y)}
+  if(a==='bkEdit'){ui.bkI=+el.dataset.i;ui.bkV=el.dataset.v;const y=window.scrollY;render();window.scrollTo(0,y);const x=document.getElementById('bkNew');if(x){x.focus();x.select()}}
+  if(a==='bkCancel'){ui.bkI=null;ui.bkV=null;const y=window.scrollY;render();window.scrollTo(0,y)}
+  if(a==='bkSave')bulkSave();
   if(a==='tcOpen'){const f=el.closest('.tcard').querySelector('.tc-f');f.hidden=!f.hidden;if(!f.hidden)f.querySelector('input').focus()}
   if(a==='tcChip'){const card=el.closest('.tcard');card.querySelector('[data-f="next"]').value=el.dataset.v;card.querySelectorAll('[data-a="tcChip"]').forEach(b=>b.classList.toggle('pri',b===el))}
   if(a==='tcSave'){const c=byId(el.dataset.id),card=el.closest('.tcard');if(c&&card){const g=f=>(card.querySelector(`[data-f="${f}"]`)||{}).value||'';const order=g('order').trim(),next=g('next'),stage=g('stage').trim();
