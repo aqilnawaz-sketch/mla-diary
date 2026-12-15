@@ -1,6 +1,6 @@
 # Hearing sheet bot (free)
 
-The munshi sends a photo of the day's hearing sheet to a private Telegram bot.
+You (and later the munshi) send a photo of the day's hearing sheet to a private Telegram bot.
 The bot reads it and replies with:
 
 1. a short numbered list to check against the sheet,
@@ -43,12 +43,14 @@ and people at Google may read them. If that is a concern, turn on billing for th
    `https://mla-bot.<your-name>.workers.dev/setup?s=<your HOOK_SECRET>`
    It should say **Done. The bot is connected.**
 
-### 4. Allow your phones
-1. On each phone that will use the bot (you and the munshi), open the bot in Telegram and send `/start`.
+### 4. Allow your own phone
+1. On your phone, open the bot in Telegram and send `/start`.
 2. The bot replies with a **chat number**.
-3. Put those numbers in `ALLOWED`, separated by commas (e.g. `123456789,987654321`), and save.
+3. Put that number in `ALLOWED` and save. Now only you can use the bot.
 
-Anyone else who finds the bot only gets "This bot is private".
+**Adding the munshi later:** the munshi sends `/start` to the bot, gets their own chat number, and you add it to `ALLOWED` after yours with a comma (e.g. `123456789,987654321`). To remove them, delete their number.
+
+Anyone not in `ALLOWED` only gets "This bot is private".
 
 ## Daily use
 - Send one clear, straight photo per page. Several pages = several photos.
