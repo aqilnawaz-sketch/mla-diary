@@ -1348,7 +1348,7 @@ function asMe(txt){const log=$('#asLog');if(!log)return;log.querySelectorAll('.a
 function asAsk(expect,ph){AS.expect=expect||'';const i=$('#asIn');if(!i)return;i.value='';i.placeholder=t(ph||'asFindPh');i.inputMode=expect==='amount'?'decimal':expect==='phone'?'tel':'text'}
 function asOpen(){AS.cid=null;AS.step='';AS.d={};AS.undo=null;$('#asLog').innerHTML='';$('#asDlg').showModal();asHome(true)}
 function asHome(first){AS.cid=null;AS.step='';AS.d={};const tl=cases.filter(c=>c.status==='Active'&&c.nextDate===TODAY).length,rl=resList().length;
-  asSay(`<p>${esc(t(first?'asHello':'asWhich'))}</p>`,(tl?asB('⚖️ '+esc(t('asToday'))+' ('+tl+')','list','today'):'')+(rl?asB('✍️ '+esc(t('asPend'))+' ('+rl+')','list','pend'):'')+asB('➕ '+esc(t('asNewCC')),'new','')+asB('✅ '+esc(t('asOffTask')),'task0',''));
+  asSay(`<p>${esc(t(first?'asHello':'asWhich'))}</p>`,(tl?asB('⚖️ '+esc(t('asToday'))+' ('+tl+')','list','today'):'')+(rl?asB('✍️ '+esc(t('asPend'))+' ('+rl+')','list','pend'):'')+asB('📣 '+esc(t('asAllDates')),'all','')+asB('➕ '+esc(t('asNewCC')),'new','')+asB('✅ '+esc(t('asOffTask')),'task0',''));
   asAsk('search','asFindPh');setTimeout(()=>{const i=$('#asIn');if(i&&matchMedia('(pointer:fine)').matches)i.focus()},60)}
 const asLo=s=>String(s||'').toLowerCase();
 const AS_UR={'ب':'b','پ':'p','ت':'t','ٹ':'t','ث':'s','ج':'j','چ':'ch','ح':'h','خ':'kh','د':'d','ڈ':'d','ذ':'z','ر':'r','ڑ':'r','ز':'z','ژ':'zh','س':'s','ش':'sh','ص':'s','ض':'z','ط':'t','ظ':'z','غ':'gh','ف':'f','ق':'q','ک':'k','ك':'k','گ':'g','ل':'l','م':'m','ن':'n','ں':'n','ہ':'h','ھ':'h','ه':'h','ۃ':'h','ة':'h'};
@@ -1431,6 +1431,12 @@ async function asSave(){const c=byId(AS.cid),d=AS.d;if(AS.step==='new')return as
   if(!(await put('cases',c.id,x)))return asSay(`<p class="danger">${esc(t('asFail'))}</p>`);
   await asDone(msg,before,'cases',c.id);const nc=byId(c.id)||{...c,...x};const w=tell&&nc.nextDate?waHear(nc):'';
   asSay(`<p>✓ ${esc(t('asSaved'))} ${esc(msg)}</p>${tell&&!w?`<p class="meta">${esc(t('asNoPhone'))}</p>`:''}`,(w?asL('💬 '+esc(t('asTell')),w,'pri'):'')+(tell&&!w?asB('📞 '+esc(t('asAddPhone')),'phone',''):'')+asB('↩ '+esc(t('undo')),'undo','','ghost')+asB(esc(t('asMoreBtn')),'menu','')+asB('🔎 '+esc(t('asOther')),'home','','ghost'));AS.step='';AS.d={}}
+/* send next dates to many clients: reuses the WhatsApp send-next queue, one tap per client */
+const asDue=(a,z)=>cases.filter(c=>c.status==='Active'&&c.nextDate&&c.nextDate>=a&&c.nextDate<=z).sort((x,y)=>x.nextDate<y.nextDate?-1:x.nextDate>y.nextDate?1:(x.court||'').localeCompare(y.court||''));
+function asAll(a,z){const l=asDue(a,z);if(!l.length){asSay(`<p>${esc(t('nothingDay'))}</p>`,asB('📣 '+esc(t('asAllDates')),'all','')+asB('🔎 '+esc(t('asOther')),'home','','ghost'));return}
+  const it=l.map(c=>({name:cname(c),sub:ctitle(c)+' · '+fd(c.nextDate),w:waHear(c)})),np=it.filter(o=>!o.w).length;
+  asSay(`<p>${esc(asT('asAllReady',{n:it.length-np}))}${np?' '+esc(asT('asAllNoPh',{n:np})):''}</p>`,asB('💬 '+esc(t('asAllOpen')),'allOpen',a+'|'+z,'pri')+asB('🔎 '+esc(t('asOther')),'home','','ghost'));
+  waShow(it,t('asAllDates')+' · '+(a===z?fd(a):fd(a)+(z==='9999'?' →':' – '+fd(z))))}
 /* send case details (and fee, advocate only) to the client's saved WhatsApp number */
 const asPk=n=>'Rs '+Math.round(+n||0).toLocaleString('en-PK');
 function asSendAsk(){const c=byId(AS.cid);if(!c)return asHome();
@@ -1494,7 +1500,7 @@ function asSend(){const i=$('#asIn');const v=(i.value||'').trim();if(!v)return;i
   if(AS.expect==='date'){const m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);if(m){let y=m[3]?+m[3]:+TODAY.slice(0,4);if(y<100)y+=2000;let dd=y+'-'+pad(+m[2])+'-'+pad(+m[1]);if(!m[3]&&dd<TODAY)dd=(y+1)+dd.slice(4);if(!isNaN(new Date(dd+'T00:00'))&&+m[2]<=12&&+m[1]<=31){if(dd<(AS.step==='res'?AS.d.hd:TODAY)){toast(t('hImpBadDate'));return}return asTake(dd,fd(dd))}}}
   asMe(v);asFind(v)}
 async function asClick(el){const a=el.dataset.as,v=el.dataset.v;if(a==='ext')return;
-  if(el.closest('.as-b.old')&&!['undo','ext'].includes(a)){toast(t('asOldBtn'));return}
+  if(el.closest('.as-b.old')&&!['undo','ext','allOpen'].includes(a)){toast(t('asOldBtn'));return}
   const lab=el.textContent.trim();
   switch(a){
   case 'home':asMe(lab);asHome();break;
@@ -1510,6 +1516,11 @@ async function asClick(el){const a=el.dataset.as,v=el.dataset.v;if(a==='ext')ret
   case 'wa':{const c=byId(AS.cid);if(!c)break;asMe(lab);const ph=cphone(c);if(!ph){AS.step='phone';asSay(`<p>${esc(t('asNoPhone'))}</p>`,asB(esc(t('cancel')),'menu','','ghost'));return asAsk('phone','asPhonePh')}
     const fr=isAdmin&&c.clientId?feeRemLink(c.clientId):'';asSay(`<p>${esc(t('asWaQ'))}</p>`,(c.nextDate&&c.nextDate>=TODAY?asL('📅 '+esc(t('asWaDate')),waHear(c),'pri'):'')+(fr?asL('💰 '+esc(t('asWaFee')),fr):'')+asL('💬 '+esc(t('asWaChat')),waLink(ph,''))+asL('📞 '+esc(t('call')),'tel:'+dg(ph))+asB(esc(t('asMoreBtn')),'menu','','ghost'));break}
   case 'send':{const c=byId(AS.cid);if(!c)break;asMe(lab);AS.after='';if(!cphone(c)){AS.step='phone';AS.after='send';asSay(`<p>${esc(t('asNoPhone'))} ${esc(t('asPhonePh'))}</p>`,asB(esc(t('cancel')),'menu','','ghost'));return asAsk('phone','asPhonePh')}asSendAsk();break}
+  case 'all':{asMe(lab);const n=(a,z)=>asDue(a,z).length,tm=addDays(TODAY,1);
+    asSay(`<p>${esc(t('asAllQ'))}</p><p class="meta">${esc(t('asAllHelp'))}</p>`,asB(esc(t('asTom'))+' ('+n(tm,tm)+')','allK',tm+'|'+tm,'pri')+asB(esc(t('asTdy'))+' ('+n(TODAY,TODAY)+')','allK',TODAY+'|'+TODAY)+asB(esc(t('asNext7'))+' ('+n(tm,addDays(TODAY,7))+')','allK',tm+'|'+addDays(TODAY,7))+asB(esc(t('asAllUp'))+' ('+n(tm,'9999')+')','allK',tm+'|9999')+`<span class="as-pickd"><input type="date" min="${TODAY}" aria-label="${esc(t('asPickD'))}">${asB('OK','allD','','sm')}</span>`);break}
+  case 'allD':{const inp=el.parentElement.querySelector('input[type=date]');if(!inp||!inp.value){if(inp){try{inp.showPicker()}catch(x){inp.focus()}}break}asMe(fd(inp.value));asAll(inp.value,inp.value);break}
+  case 'allOpen':{const [a,z]=v.split('|');asAll(a,z);break}
+  case 'allK':{asMe(lab);const [a,z]=v.split('|');asAll(a,z);break}
   case 'sendK':asMe(lab);asSendShow(v);break;
   case 'copy':{const x=AS.msg||'';try{await navigator.clipboard.writeText(x);toast(t('asCopied'))}catch(e){toast(x.slice(0,60))}break}
   case 'phone':asMe(lab);AS.step='phone';asSay(`<p>${esc(t('asPhonePh'))}</p>`);asAsk('phone','asPhonePh');break;
