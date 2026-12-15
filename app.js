@@ -915,6 +915,11 @@ function readPaste(){const el=document.getElementById('hrTxt');let tx=(el&&el.va
   try{let rows;if(/^[\[{]/.test(tx)){const j=JSON.parse(tx);rows=Array.isArray(j)?j:(j.hearings||[])}
     else{const L=tx.split(/\r?\n/).filter(l=>l.trim());const sep=L[0].includes('\t')?'\t':'|';const cells=l=>l.split(sep).map(x=>x.trim()).filter((x,i,a)=>!(sep==='|'&&(i===0||i===a.length-1)&&x===''));const H=cells(L[0]);rows=L.slice(1).filter(l=>!/^[\s|:-]+$/.test(l)).map(l=>{const c=cells(l),o={};H.forEach((h,i)=>o[h]=c[i]||'');return o})}
     hRows(rows)}catch(e){toast(t('badFile'))}}
+/* Telegram bot link: #hear=<base64url table> fills the paste box (never saved until the user checks and taps Update) */
+let PENDHR='';
+function grabHear(){const m=location.hash.match(/^#hear=([A-Za-z0-9_-]+)/);if(!m)return;try{const b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));PENDHR=new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))}catch(e){PENDHR=''}try{history.replaceState(null,'',location.pathname+location.search)}catch(x){}if(S.key)showHear()}
+function showHear(){if(!PENDHR||!S.key)return;HIMPORT=null;view='settings';render();const el=document.getElementById('hrTxt');if(!el)return;el.value=PENDHR;PENDHR='';const p=document.getElementById('hImpPanel');if(p)p.scrollIntoView({block:'start'});toast(t('hFromBot'))}
+addEventListener('hashchange',grabHear);
 function hImpPanel(){
   let h=`<div class="panel" id="hImpPanel"><h3>${esc(t('hImp'))}</h3><p class="meta">${esc(t('hImpHelp'))}</p>`;
   if(!HIMPORT)return h+`<label class="meta" for="hrTxt"><b>${esc(t('hPasteL'))}</b></label><textarea id="hrTxt" rows="5" dir="ltr" placeholder="${esc(t('hPasteP'))}" style="width:100%;font-family:monospace;font-size:12px"></textarea><div class="acts"><button class="pri" type="button" data-a="readPaste">${esc(t('hPasteGo'))}</button></div><p class="meta">${esc(t('hOrFile'))}</p><div class="acts"><button type="button" data-a="pickHear">${esc(t('hImpPick'))}</button><button type="button" class="ghost" data-a="hearTemplate">${esc(t('template'))}</button></div></div>`;
@@ -1203,6 +1208,7 @@ async function opened(){
   await loadDraft();if(DRAFT)render();
   if((cases.length||clients.length)&&settings.lastBackup!==TODAY&&settings.bkAsked!==TODAY&&!RECUSED){settings.bkAsked=TODAY;persist();$('#bkLast').textContent=settings.lastBackup?fd(settings.lastBackup):t('never');setTimeout(()=>{if(S.key&&!$$('dialog[open]').length)$('#bkDlg').showModal()},600)}
   if(RECUSED){RECUSED=false;view='settings';render();toast(t('setNewPass'));setTimeout(()=>{const o=$('#pwForm [name=o]');if(o){o.value=S.pw;const n=$('#pwForm [name=n]');if(n){try{n.scrollIntoView({block:'center'})}catch(x){}n.focus()}}},80)}
+  if(PENDHR)setTimeout(showHear,700);
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(x){}
   load(LIB.pdf).then(()=>load(LIB.at)).catch(()=>{});logo();
 }
@@ -1326,5 +1332,6 @@ let TABLOCK='none';
 function tabLock(steal){if(!navigator.locks||!navigator.locks.request)return Promise.resolve('none');
   return new Promise(res=>{navigator.locks.request('mla-diary-window',steal?{steal:true}:{ifAvailable:true},l=>{if(!l){res('busy');return}res('ok');return new Promise(()=>{})})
     .catch(()=>{TABLOCK='lost';if(S.key)lock();else showLock()})})}
+grabHear();
 (async()=>{TABLOCK=await tabLock(false);if(CLOUD){try{await cInit()}catch(x){$('#lock').hidden=false;$('#lkErr').textContent=t('needOnline');return}}showLock()})();
 }
