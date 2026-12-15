@@ -488,7 +488,7 @@ function render_(){
   const seg=SUB[g]?`<div class="seg">${SUB[g].map(([v,k])=>`<button type="button" data-a="tab" data-v="${v}" class="${v===view?'on':''}">${esc(t(k))}</button>`).join('')}</div>`:'';
   $('#view').innerHTML=seg+(view!=='settings'?gBanner()+backupNote():'')+(V[view]||vHome)();if(view==='settings')storeInfo();
   {const use={};cases.forEach(c=>{if(c.court)use[c.court]=(use[c.court]||0)+1});$('#courts').innerHTML=[...new Set([...courtsDir().map(x=>x.name),...Object.keys(use).sort((x,y)=>use[y]-use[x])])].filter(Boolean).map(c=>{const z=courtsDir().find(x=>x.name===c);return `<option value="${esc(c)}">${z&&z.judge?esc(z.judge):''}</option>`}).join('')}
-  {const u=k=>[...new Set(cases.map(c=>(c[k]||'').trim()).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');$('#jgList').innerHTML=u('judge');$('#ocList').innerHTML=u('oppCounsel')}
+  {const u=k=>[...new Set(cases.map(c=>(c[k]||'').trim()).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');$('#jgList').innerHTML=u('judge');$('#ocList').innerHTML=u('oppCounsel');$('#acList').innerHTML=[...new Set(['Komal',...cases.map(c=>(c.assocCounsel||'').trim()).filter(Boolean)])].sort().map(v=>`<option value="${esc(v)}">`).join('')}
   $('#clientList').innerHTML=clients.map(c=>`<option value="${esc(c.name)}">${esc(c.phone||'')}</option>`).join('');
   if(curId&&$('#detDlg').open)detail(curId);
   if(curClient&&$('#clientDlg').open)clientCases(curClient);
@@ -859,12 +859,13 @@ const ALIAS={client:['client','client name','name','party','موکل'],phone:['p
 function xDate(v){if(v==null||v==='')return '';if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return isNaN(d)?'':d.toISOString().slice(0,10)}
   if(v instanceof Date)return iso(v);const s=String(v).trim();let m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+pad(+m[2])+'-'+pad(+m[1])}
   m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);const d=new Date(s);return isNaN(d)?'':iso(d)}
-let IMPORT=null;
+let IMPORT=null,IMPDUP=false;
 async function importExcel(file){
   try{const X=await XL();const wb=X.read(await file.arrayBuffer(),{type:'array',cellDates:false});const ws=wb.Sheets[wb.SheetNames[0]];const rows=X.utils.sheet_to_json(ws,{defval:''});
     const out=rows.map(r=>{const o={};const keys=Object.keys(r);for(const [f,al] of Object.entries(ALIAS)){const k=keys.find(k=>al.includes(String(k).trim().toLowerCase()));if(k!==undefined)o[f]=r[k]}return o}).filter(o=>String(o.client||o.title||'').trim());
+    for(const o of out){const no=hNo(o.caseNo),ti=hT(o.title);const c=cases.find(c=>(no&&hNo(c.caseNo)===no)||(ti&&hT(c.title)===ti));o._dup=c?c.id:''}IMPDUP=false;
     IMPORT=out;view='settings';render();if(!out.length)toast(t('importNone'))}catch(e){toast(t('badFile'))}}
-async function runImport(){const rows=IMPORT;IMPORT=null;if(!rows)return;toast(t('working'));let n=0;
+async function runImport(){const rows=IMPORT&&IMPORT.filter(r=>IMPDUP||!r._dup);IMPORT=null;if(!rows)return;toast(t('working'));let n=0;
   for(const r of rows){const cid=await findOrMakeClient(String(r.client||''),String(r.phone||''));if(cid&&(r.cnic||r.email)){const cl=clients.find(x=>x.id===cid);if(cl)await put('clients',cid,{...strip(cl),...(r.cnic?{cnic:String(r.cnic)}:{}),...(r.email?{email:String(r.email)}:{})})}
     const st=String(r.status||'').toLowerCase();const status=st.startsWith('dec')?'Decided':st.startsWith('with')?'Withdrawn':st.startsWith('clos')||st.startsWith('dispos')?'Closed':'Active';
     const ty=String(r.type||'').trim();const type=TYPES.find(x=>x.toLowerCase().startsWith(ty.toLowerCase().slice(0,4))&&ty)||(ty||'Other');
@@ -876,18 +877,19 @@ async function runImport(){const rows=IMPORT;IMPORT=null;if(!rows)return;toast(t
 const HALIAS={title:['case','case title','title','case name','عنوان','کیس کا عنوان'],caseNo:['case no','case no.','case number','caseno','suit no','کیس نمبر'],court:['court','عدالت'],d:['hearing date','date','heard on','تاریخ پیشی'],order:['order','proceedings','order / proceedings','آرڈر','کارروائی'],next:['next date','next hearing','اگلی تاریخ'],stage:['next for','stage','purpose','مقصد','اگلی پیشی برائے']};
 const hNo=s=>String(s||'').toLowerCase().replace(/[^a-z0-9؀-ۿ]/g,'');
 const hT=s=>String(s||'').toLowerCase().replace(/\b(versus|vs|v\/s|v)\b\.?|بنام/g,' v ').replace(/[^a-z0-9؀-ۿ ]/g,' ').replace(/\s+/g,' ').trim();
-function hMatch(r){const pool=cases;const no=hNo(r.caseNo),ti=hT(r.title),co=String(r.court||'').toLowerCase().trim();
-  const narrow=m=>{if(m.length<2)return m;let k=ti?m.filter(c=>hT(c.title)===ti):[];if(k.length===1)return k;k=co?m.filter(c=>String(c.court||'').toLowerCase().includes(co)):[];if(k.length===1)return k;const a=m.filter(c=>c.status==='Active');return a.length?a:m};
+function hCands(r){const pool=cases;const no=hNo(r.caseNo),ti=hT(r.title),co=String(r.court||'').toLowerCase().trim(),hd=xDate(r.d);
+  const narrow=m=>{if(m.length<2)return m;let k=ti?m.filter(c=>hT(c.title)===ti):[];if(k.length===1)return k;k=co?m.filter(c=>String(c.court||'').toLowerCase().includes(co)):[];if(k.length===1)return k;k=hd?m.filter(c=>c.nextDate===hd):[];if(k.length===1)return k;const a=m.filter(c=>c.status==='Active');return a.length?a:m};
   let m=[];if(no)m=narrow(pool.filter(c=>hNo(c.caseNo)===no));
   if(!m.length&&ti)m=narrow(pool.filter(c=>hT(c.title)===ti));
   if(!m.length&&ti.length>=6)m=narrow(pool.filter(c=>{const x=hT(c.title);return x.length>=6&&(x.includes(ti)||ti.includes(x))}));
-  return m.length===1?m[0].id:''}
+  return m}
+function hMatch(r){const m=hCands(r);return m.length===1?m[0].id:''}
 function hPrep(row){const c=byId(row.id);if(!c){row.dup=false;row.bad=false;row.on=false;return row}
   row.d=xDate(row.r.d)||(c.nextDate&&c.nextDate<=TODAY?c.nextDate:TODAY);row.next=xDate(row.r.next);
   row.dup=(c.hearings||[]).some(h=>h.d===row.d&&(h.next||'')===(row.next||''));row.bad=!!(row.next&&row.next<row.d);row.on=!row.dup&&!row.bad;return row}
 let HIMPORT=null;
 function hRows(rows){const out=rows.map(r=>{const o={};const keys=Object.keys(r);for(const [f,al] of Object.entries(HALIAS)){const k=keys.find(k=>al.includes(String(k).split('(')[0].trim().toLowerCase())||al.includes(String(k).trim().toLowerCase())||String(k)===f);if(k!==undefined)o[f]=String(r[k]).trim()}return o}).filter(o=>o.title||o.caseNo);
-  HIMPORT=out.map(r=>hPrep({r,id:hMatch(r)}));view='settings';render();const p=document.getElementById('hImpPanel');if(p)p.scrollIntoView({block:'start'});if(!out.length)toast(t('hImpNone'))}
+  HIMPORT=out.map(r=>{const m=hCands(r);return hPrep({r,id:m.length===1?m[0].id:'',cands:m.length>1?m.slice(0,6).map(c=>c.id):[]})});view='settings';render();const p=document.getElementById('hImpPanel');if(p)p.scrollIntoView({block:'start'});if(!out.length)toast(t('hImpNone'))}
 async function importHearings(file){
   try{let rows;if(/\.json$/i.test(file.name)){const j=JSON.parse(await file.text());rows=Array.isArray(j)?j:(j.hearings||[])}
     else{const X=await XL();const wb=X.read(await file.arrayBuffer(),{type:'array',cellDates:false});rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false})}
@@ -906,7 +908,7 @@ function hImpPanel(){
     const pick=`<select data-hs="${i}" style="width:auto;max-width:100%"><option value="">${esc(t('hImpChoose'))}</option>${act.map(k=>`<option value="${esc(k.id)}" ${k.id===x.id?'selected':''}>${esc(ctitle(k))}${k.caseNo?' · '+esc(k.caseNo):''}</option>`).join('')}</select>`;
     const flag=!c?`<b class="danger">${esc(t('hImpNo'))}</b>`:x.dup?`<b>${esc(t('hImpDup'))}</b>`:x.bad?`<b class="danger">${esc(t('hImpBadDate'))}</b>`:'';
     h+=`<div style="display:block"><label class="chk"><input type="checkbox" data-hi="${i}" ${x.on?'checked':''} ${c?'':'disabled'}> <b>${esc(r.title||r.caseNo||'')}</b>${r.caseNo&&r.title?' <span class="meta">· '+esc(r.caseNo)+'</span>':''}</label>
-      <div class="meta">${c?esc(t('hImpTo'))+': '+esc(ctitle(c))+' · ':''}${esc(t('hImpOn'))} ${x.d?fd(x.d):'—'}${r.order?' · '+esc(r.order):''} → ${x.next?'<b>'+fd(x.next)+'</b>':esc(t('hImpNoNext'))}${r.stage?' ('+esc(r.stage)+')':''} ${flag}</div><div>${pick}</div></div>`});
+      <div class="meta">${c?esc(t('hImpTo'))+': '+esc(ctitle(c))+' · ':''}${esc(t('hImpOn'))} ${x.d?fd(x.d):'—'}${r.order?' · '+esc(r.order):''} → ${x.next?'<b>'+fd(x.next)+'</b>':esc(t('hImpNoNext'))}${r.stage?' ('+esc(r.stage)+')':''} ${flag}</div>${(x.cands||[]).length?`<div class="meta" style="margin-top:4px">${esc(t('hPickOne'))}</div><div class="acts" style="margin:4px 0">${x.cands.map(byId).filter(Boolean).map(k=>`<button type="button" class="sm${k.id===x.id?' pri':''}" data-a="hPick" data-i="${i}" data-id="${esc(k.id)}">${esc(ctitle(k))}${k.caseNo?' · '+esc(k.caseNo):''}${k.nextDate?' · '+fd(k.nextDate):''}</button>`).join('')}</div>`:''}<div>${pick}</div></div>`});
   return h+`</div><div class="acts"><button class="pri" type="button" data-a="runHear">${esc(t('hImpNow'))} (${HIMPORT.filter(x=>x.on).length})</button><button type="button" class="ghost" data-a="cancelHear">${esc(t('cancel'))}</button></div></div>`}
 async function applyRows(rows){toast(t('working'));const befores=[];let n=0;
   for(const x of rows){const c=byId(x.id);if(!c)continue;const before=clone(c),d=strip(c);
@@ -1005,7 +1007,7 @@ function vSettings(){
   h+=gPanel();
   h+=`<div class="panel"><h3>${esc(t('reminders'))}</h3><p class="meta">${esc(t('icsHelp'))}</p><p class="meta">${esc(t('lastIcs'))}: <b>${settings.icsAt?fd(settings.icsAt):esc(t('never'))}</b></p><button class="pri" type="button" data-a="ics">${esc(t('icsBtn'))}</button></div>`;
   h+=hImpPanel();
-  h+=`<div class="panel"><h3>${esc(t('importExcel'))}</h3><p class="meta">${esc(t('importHelp'))}</p>`+(IMPORT?`<div class="note">${esc(t('importFound'))}: <b>${IMPORT.length}</b> — ${IMPORT.slice(0,3).map(r=>esc(r.title||r.client)).join(', ')}${IMPORT.length>3?'…':''}</div><div class="acts"><button class="pri" type="button" data-a="runImport">${esc(t('importNow'))}</button><button type="button" class="ghost" data-a="cancelImport">${esc(t('cancel'))}</button></div>`:`<div class="acts"><button type="button" data-a="pickExcel">${esc(t('importExcel'))}</button><button type="button" class="ghost" data-a="xlTemplate">${esc(t('template'))}</button></div>`)+`</div>`;
+  h+=`<div class="panel"><h3>${esc(t('importExcel'))}</h3><p class="meta">${esc(t('importHelp'))}</p>`+(IMPORT?`<div class="note">${esc(t('importFound'))}: <b>${IMPORT.length}</b> · ${esc(t('impNew'))}: <b>${IMPORT.filter(r=>!r._dup).length}</b> — ${IMPORT.filter(r=>!r._dup).slice(0,3).map(r=>esc(r.title||r.client)).join(', ')}${IMPORT.filter(r=>!r._dup).length>3?'…':''}</div>${IMPORT.some(r=>r._dup)?`<div class="note"><b class="danger">${esc(t('impDupN'))}: ${IMPORT.filter(r=>r._dup).length}</b> — ${esc(t('impDupSkip'))}<div class="hist">${IMPORT.filter(r=>r._dup).map(r=>`<div>${esc(r.title||r.client)} <span class="sp"></span><a href="#" data-a="open" data-id="${esc(r._dup)}">${esc(t('impSee'))}</a></div>`).join('')}</div><label class="chk"><input type="checkbox" id="impDupAlso" ${IMPDUP?'checked':''}> ${esc(t('impDupAlso'))}</label></div>`:''}<div class="acts"><button class="pri" type="button" data-a="runImport">${esc(t('importNow'))} (${IMPORT.filter(r=>IMPDUP||!r._dup).length})</button><button type="button" class="ghost" data-a="cancelImport">${esc(t('cancel'))}</button></div>`:`<div class="acts"><button type="button" data-a="pickExcel">${esc(t('importExcel'))}</button><button type="button" class="ghost" data-a="xlTemplate">${esc(t('template'))}</button></div>`)+`</div>`;
   h+=`<div class="panel"><h3>${esc(t('backupEnc'))}</h3><p class="meta">${esc(t('backupHelp'))}</p><p>${esc(t('lastBackup'))}: <b>${settings.lastBackup?fd(settings.lastBackup):esc(t('never'))}</b> · <span class="meta">${esc(t('backupMail'))}: ${esc(settings.backupMail||BKMAIL)}</span></p>
   <div class="acts"><button class="pri" type="button" data-a="encBackup">${esc(t('backupNow'))}</button><button type="button" data-a="restoreStart">${esc(CLOUD?t('importBackup'):t('restore'))}</button><button type="button" data-a="backup">${esc(t('exportExcel'))}</button></div>
   ${CLOUD?'':`<h4>${esc(t('rpTitle'))}</h4><p class="meta">${esc(t('rpHelp'))}</p><div class="hist" id="rpList"><div class="meta">…</div></div>`}</div>
@@ -1191,7 +1193,7 @@ document.addEventListener('submit',async e=>{
 document.addEventListener('change',e=>{if(e.target.id==='autoLock'){settings.autoLock=+e.target.value;persist();bump()}if(e.target.id==='hideLock'){settings.hideLock=+e.target.value;persist()}});
 $('#xlIn').addEventListener('change',e=>{const f=e.target.files[0];if(f)importExcel(f)});
 $('#hrIn').addEventListener('change',e=>{const f=e.target.files[0];if(f)importHearings(f)});
-document.addEventListener('change',e=>{const el=e.target;if(!HIMPORT)return;if(el.dataset.hi!=null){const x=HIMPORT[+el.dataset.hi];if(x)x.on=el.checked;const b=document.querySelector('[data-a="runHear"]');if(b)b.textContent=t('hImpNow')+' ('+HIMPORT.filter(x=>x.on).length+')'}else if(el.dataset.hs!=null){const x=HIMPORT[+el.dataset.hs];if(x){x.id=el.value;hPrep(x);const y=window.scrollY;render();window.scrollTo(0,y)}}});
+document.addEventListener('change',e=>{const el=e.target;if(el.id==='impDupAlso'){IMPDUP=el.checked;const y=window.scrollY;render();window.scrollTo(0,y);return}if(!HIMPORT)return;if(el.dataset.hi!=null){const x=HIMPORT[+el.dataset.hi];if(x)x.on=el.checked;const b=document.querySelector('[data-a="runHear"]');if(b)b.textContent=t('hImpNow')+' ('+HIMPORT.filter(x=>x.on).length+')'}else if(el.dataset.hs!=null){const x=HIMPORT[+el.dataset.hs];if(x){x.id=el.value;hPrep(x);const y=window.scrollY;render();window.scrollTo(0,y)}}});
 let RSTEST=false,RECUSED=false;
 $('#restoreForm').addEventListener('submit',async e=>{e.preventDefault();const f=E(e.target),file=$('#restoreFile').files[0],err=$('#rsErr'),test=RSTEST;RSTEST=false;err.textContent='';$('#rsOk').textContent='';
   if(!file){err.textContent=t('badFile');return}
@@ -1233,6 +1235,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]'
   if(a==='hearTemplate')hearTemplate();
   if(a==='runHear')runHearings();
   if(a==='cancelHear'){HIMPORT=null;render()}
+  if(a==='hPick'){const x=HIMPORT&&HIMPORT[+el.dataset.i];if(x){x.id=el.dataset.id;hPrep(x);const y=window.scrollY;render();window.scrollTo(0,y)}}
   if(a==='xlTemplate')excelTemplate();
   if(a==='runImport')runImport();
   if(a==='cancelImport'){IMPORT=null;render()}
