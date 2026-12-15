@@ -153,7 +153,9 @@ const newId=()=>Date.now().toString(36)+crypto.getRandomValues(new Uint32Array(1
 
 /* ---------- WhatsApp ---------- */
 function waNum(p){p=String(p||'').replace(/\D/g,'');if(!p)return '';if(p.startsWith('0'))p='92'+p.slice(1);else if(p.length===10&&p.startsWith('3'))p='92'+p;return p}
-function waLink(phone,msg){const n=waNum(phone);return n?'https://wa.me/'+n+'?text='+encodeURIComponent(msg):''}
+/* keep numbers left-to-right inside Urdu lines: 0333-3621111, 22/12/2026, 123/2026 and Rs 30,000 were showing reversed in WhatsApp */
+const ltrNums=m=>String(m||'').replace(/\u2066|\u2069/g,'').replace(/\+?\d[\d\-\/.,]*\d/g,x=>'\u2066'+x+'\u2069');
+function waLink(phone,msg){const n=waNum(phone);return n?'https://wa.me/'+n+'?text='+encodeURIComponent(ltrNums(msg)):''}
 const dmy=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 function waShow(items,title){$('#waAllDlg h3').textContent=title||t('waAllTitle');
   $('#waAllList').innerHTML=(items.some(o=>o.w)?`<div class="acts" style="margin:0 0 8px"><button class="pri" type="button" data-a="waNext">💬 ${esc(t('waNext'))} <span id="waLeft"></span></button></div>`:'')+items.map(o=>`<div><b>${esc(o.name||t('untitledClient'))}</b> · ${esc(o.sub||'')}<span class="sp"></span>${o.w?`<a class="btn sm" href="${esc(o.w)}" target="_blank" rel="noopener" data-a="waSent">${esc(t('whatsapp'))}</a>`:`<span class="meta">${esc(t('noPhone'))}</span>`}</div>`).join('');
@@ -172,7 +174,7 @@ let READY=null;
 async function shareOrSave(name,data,opt={}){
   ext();const fx=name.split('.').pop();const file=new File([data],name,{type:MIME[fx]||'application/octet-stream'});
   if((opt.share||mobile())&&navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],...(opt.text?{text:opt.text}:{})});return}catch(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='NotAllowedError'){READY={file,opt};$('#readyName').textContent=name;$('#readyDlg').showModal();return}}}
+    try{await navigator.share({files:[file],...(opt.text?{text:ltrNums(opt.text)}:{})});return}catch(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='NotAllowedError'){READY={file,opt};$('#readyName').textContent=name;$('#readyDlg').showModal();return}}}
   download(file);if(opt.wa)setTimeout(()=>window.open(opt.wa,'_blank'),400);if(opt.mail)setTimeout(()=>window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(settings.backupMail||BKMAIL)+'&su='+encodeURIComponent(opt.text||name)+'&body='+encodeURIComponent(t('mailAttach')+' '+name),'_blank'),600)}
 const BKMAIL='mianlawassociates1@gmail.com';
 const saveFile=(name,data)=>shareOrSave(name,data);
@@ -1522,7 +1524,7 @@ async function asClick(el){const a=el.dataset.as,v=el.dataset.v;if(a==='ext')ret
   case 'allOpen':{const [a,z]=v.split('|');asAll(a,z);break}
   case 'allK':{asMe(lab);const [a,z]=v.split('|');asAll(a,z);break}
   case 'sendK':asMe(lab);asSendShow(v);break;
-  case 'copy':{const x=AS.msg||'';try{await navigator.clipboard.writeText(x);toast(t('asCopied'))}catch(e){toast(x.slice(0,60))}break}
+  case 'copy':{const x=ltrNums(AS.msg||'');try{await navigator.clipboard.writeText(x);toast(t('asCopied'))}catch(e){toast(x.slice(0,60))}break}
   case 'phone':asMe(lab);AS.step='phone';asSay(`<p>${esc(t('asPhonePh'))}</p>`);asAsk('phone','asPhonePh');break;
   case 'open':{const id=AS.cid;$('#asDlg').close();if(byId(id))detail(id);break}
   case 'edit':{const id=AS.cid;$('#asDlg').close();if(byId(id))openCase(byId(id));break}
