@@ -1383,7 +1383,7 @@ function asCard(c){const cl=cli(c.clientId),last=(c.hearings||[]).slice(-1)[0],n
 function asCase(id,again){const c=byId(id);if(!c)return asHome();AS.cid=id;AS.step='';AS.d={};const due=c.status==='Active'&&c.nextDate&&c.nextDate<=TODAY;
   asSay((again?'':asCard(c))+`<p>${esc(t(again?'asMore':'asWhat'))}</p>`,
     asB('✍️ '+esc(t('asRes')),'res','',due?'pri':'')+asB('📅 '+esc(t('asMove')),'move','')+asB('🧭 '+esc(t('asStage')),'stage','')+
-    (isAdmin?asB('💰 '+esc(t('asFee')),'fee',''):'')+asB('💬 WhatsApp','wa','')+asB('✅ '+esc(t('asTask')),'task','')+
+    asB('📨 '+esc(t('asSendDet')),'send','')+(isAdmin?asB('💰 '+esc(t('asFee')),'fee',''):'')+asB('💬 WhatsApp','wa','')+asB('✅ '+esc(t('asTask')),'task','')+
     asB('📂 '+esc(t('asOpenCase')),'open','')+asB('✏️ '+esc(t('edit')),'edit','')+asB('🔎 '+esc(t('asOther')),'home','','ghost'));
   asAsk('search','asFindPh')}
 const ENDS=['Decided','Compromise','Withdrawn'];
@@ -1431,8 +1431,28 @@ async function asSave(){const c=byId(AS.cid),d=AS.d;if(AS.step==='new')return as
   if(!(await put('cases',c.id,x)))return asSay(`<p class="danger">${esc(t('asFail'))}</p>`);
   await asDone(msg,before,'cases',c.id);const nc=byId(c.id)||{...c,...x};const w=tell&&nc.nextDate?waHear(nc):'';
   asSay(`<p>✓ ${esc(t('asSaved'))} ${esc(msg)}</p>${tell&&!w?`<p class="meta">${esc(t('asNoPhone'))}</p>`:''}`,(w?asL('💬 '+esc(t('asTell')),w,'pri'):'')+(tell&&!w?asB('📞 '+esc(t('asAddPhone')),'phone',''):'')+asB('↩ '+esc(t('undo')),'undo','','ghost')+asB(esc(t('asMoreBtn')),'menu','')+asB('🔎 '+esc(t('asOther')),'home','','ghost'));AS.step='';AS.d={}}
+/* send case details (and fee, advocate only) to the client's saved WhatsApp number */
+const asPk=n=>'Rs '+Math.round(+n||0).toLocaleString('en-PK');
+function asSendAsk(){const c=byId(AS.cid);if(!c)return asHome();
+  if(!isAdmin||!(owed(c.id)>0||paid(c.id)>0))return asSendShow('case');
+  const b=bal(c.id);asSay(`<p>${esc(t('asSendQ'))}</p><p class="meta">${esc(t('asFeeTot'))} ${asRs(owed(c.id))} · ${esc(t('asFeePaid'))} ${asRs(paid(c.id))} · ${esc(t('asFeeRem'))} <b>${asRs(b)}</b></p>`,
+    asB(esc(t('asSendCase')),'sendK','case')+(b>0?asB(esc(t('asSendCaseRem')),'sendK','caseRem','pri'):'')+asB(esc(t('asSendCaseFull')),'sendK','caseFull')+(b>0?asB(esc(t('asSendRem')),'sendK','rem'):'')+asB(esc(t('cancel')),'menu','','ghost'))}
+function asMsg(c,k){const cl=cli(c.clientId),nm=cl.name||'',fee=isAdmin&&k!=='case',tot=owed(c.id),pd=paid(c.id),b=bal(c.id);
+  const ur=[`السلام علیکم ${nm}،`],en=[`Assalam-o-Alaikum ${nm},`];
+  if(k!=='rem'){ur.push(`آپ کے مقدمہ "${ctitle(c)}"${c.caseNo?' (نمبر '+c.caseNo+')':''} کی تفصیل:`);en.push(`Details of your case "${ctitle(c)}"${c.caseNo?' (No. '+c.caseNo+')':''}:`);
+    if(c.court){ur.push('عدالت: '+c.court+(c.judge?' ('+c.judge+')':''));en.push('Court: '+c.court+(c.judge?' ('+c.judge+')':''))}
+    if(c.status!=='Active'){ur.push('حیثیت: '+(c.closeReason||c.status));en.push('Status: '+(c.closeReason||c.status))}
+    else if(c.nextDate){ur.push('اگلی پیشی: '+dmy(c.nextDate)+(c.stage?' ('+c.stage+')':''));en.push('Next hearing: '+fd(c.nextDate)+(c.stage?' ('+c.stage+')':''))}
+    const last=(c.hearings||[]).slice(-1)[0];if(last&&last.order){ur.push('آخری کارروائی ('+dmy(last.d)+'): '+last.order);en.push('Last hearing ('+fd(last.d)+'): '+last.order)}}
+  if(fee){if(k==='caseFull'){ur.push(`فیس: کل ${asPk(tot)}، ادا شدہ ${asPk(pd)}، باقی ${asPk(b)}`);en.push(`Fee: total ${asPk(tot)}, paid ${asPk(pd)}, remaining ${asPk(b)}`)}
+    else if(b>0){ur.push(`${k==='rem'?'مقدمہ "'+ctitle(c)+'" کی ':''}باقی فیس: ${asPk(b)}۔ براہ کرم سہولت کے مطابق ادائیگی فرما دیں۔`);en.push(`${k==='rem'?'Remaining fee for "'+ctitle(c)+'"':'Remaining fee'}: ${asPk(b)}. Kindly arrange it at your convenience.`)}}
+  ur.push('کسی بھی معلومات کے لیے رابطہ کریں: 0333-3621111','میاں لاء ایسوسی ایٹس');en.push(`— ${FIRM.name}, 0333-3621111`);
+  return ur.join('\n')+'\n\n'+en.join('\n')}
+function asSendShow(k){const c=byId(AS.cid);if(!c)return asHome();if(!isAdmin)k='case';const msg=asMsg(c,k),ph=cphone(c);AS.msg=msg;
+  asSay(`<p>${esc(asT('asSendTo',{n:cli(c.clientId).name||'',p:ph}))}</p><div class="as-card as-pre">${esc(msg)}</div>`,
+    asL('💬 '+esc(t('asSendWa')),waLink(ph,msg),'pri')+asB('📋 '+esc(t('asCopy')),'copy','')+asB(esc(t('asMoreBtn')),'menu','')+asB('🔎 '+esc(t('asOther')),'home','','ghost'))}
 function asSavePhone(v){const c=byId(AS.cid);if(!c||!c.clientId)return asHome();const cl=cli(c.clientId);if(dg(v).length<10){asSay(`<p>${esc(t('asPhBad'))}</p>`);return asAsk('phone','asPhonePh')}
-  put('clients',c.clientId,{...strip(cl),phone:v.trim()}).then(ok=>{AS.step='';if(!ok)return;render();const w=waHear(byId(AS.cid)||c);asSay(`<p>✓ ${esc(t('asSaved'))}</p>`,(w?asL('💬 '+esc(t('asTell')),w,'pri'):'')+asB(esc(t('asMoreBtn')),'menu',''))})}
+  put('clients',c.clientId,{...strip(cl),phone:v.trim()}).then(ok=>{AS.step='';if(!ok)return;render();if(AS.after==='send'){AS.after='';return asSendAsk()}const w=waHear(byId(AS.cid)||c);asSay(`<p>✓ ${esc(t('asSaved'))}</p>`,(w?asL('💬 '+esc(t('asTell')),w,'pri'):'')+asB(esc(t('asMoreBtn')),'menu',''))})}
 /* office task */
 function asTaskNext(){const d=AS.d;
   if(!d.type){asSay(`<p>${esc(t('asTaskQ'))}</p>`,OTYPES.map(o=>asB(esc(o),'set',o)).join(''));return asAsk('text','asTaskPh')}
@@ -1489,6 +1509,9 @@ async function asClick(el){const a=el.dataset.as,v=el.dataset.v;if(a==='ext')ret
   case 'newFor':{const cl=clients.find(x=>x.id===v);if(!cl)break;asMe(lab);AS.step='new';AS.cid=null;AS.d={name:cl.name||'',phone:cl.phone||'',clientId:cl.id};asNewNext();break}
   case 'wa':{const c=byId(AS.cid);if(!c)break;asMe(lab);const ph=cphone(c);if(!ph){AS.step='phone';asSay(`<p>${esc(t('asNoPhone'))}</p>`,asB(esc(t('cancel')),'menu','','ghost'));return asAsk('phone','asPhonePh')}
     const fr=isAdmin&&c.clientId?feeRemLink(c.clientId):'';asSay(`<p>${esc(t('asWaQ'))}</p>`,(c.nextDate&&c.nextDate>=TODAY?asL('📅 '+esc(t('asWaDate')),waHear(c),'pri'):'')+(fr?asL('💰 '+esc(t('asWaFee')),fr):'')+asL('💬 '+esc(t('asWaChat')),waLink(ph,''))+asL('📞 '+esc(t('call')),'tel:'+dg(ph))+asB(esc(t('asMoreBtn')),'menu','','ghost'));break}
+  case 'send':{const c=byId(AS.cid);if(!c)break;asMe(lab);AS.after='';if(!cphone(c)){AS.step='phone';AS.after='send';asSay(`<p>${esc(t('asNoPhone'))} ${esc(t('asPhonePh'))}</p>`,asB(esc(t('cancel')),'menu','','ghost'));return asAsk('phone','asPhonePh')}asSendAsk();break}
+  case 'sendK':asMe(lab);asSendShow(v);break;
+  case 'copy':{const x=AS.msg||'';try{await navigator.clipboard.writeText(x);toast(t('asCopied'))}catch(e){toast(x.slice(0,60))}break}
   case 'phone':asMe(lab);AS.step='phone';asSay(`<p>${esc(t('asPhonePh'))}</p>`);asAsk('phone','asPhonePh');break;
   case 'open':{const id=AS.cid;$('#asDlg').close();if(byId(id))detail(id);break}
   case 'edit':{const id=AS.cid;$('#asDlg').close();if(byId(id))openCase(byId(id));break}
